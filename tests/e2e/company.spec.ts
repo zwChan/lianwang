@@ -1,5 +1,5 @@
 // A second kind of organisation, set up the way its operator would: an empty installation,
-// then only the platform console and the ordinary screens (docs/next-any-organisation.md).
+// then only the platform console and the ordinary screens (docs/design.md).
 // A made-up company, Example Co, with offices instead of chapters and employees instead of alumni.
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
@@ -314,7 +314,7 @@ test("J6 nothing the company saw says what kind of organisation the platform was
   expect(seen.filter((s) => words.test(s.text)).map((s) => `${s.where}: ${s.text.match(words)![0]}`)).toEqual([]);
 });
 
-// ---------- a language the platform does not come in (docs/next-languages.md) ----------
+// ---------- a language the platform does not come in (docs/design.md, docs/translating.md) ----------
 
 const english: Record<string, string> = JSON.parse(readFileSync(join(process.cwd(), "src/i18n/locales/en.json"), "utf8"));
 /** A small made-up translation: every entry whose English text is one of these, plus a count in the language's own plural forms. */

@@ -11,8 +11,8 @@ members write (pages, posts, events, names) is shown as written, in every langua
 No code and no release are needed. An admin of any chapter does it in Admin → Settings → Languages:
 
 1. Download English from the list there and give it to your own AI assistant with the notes
-   below, asking for the same file in your language. Or connect your agent (My profile →
-   Connect an AI assistant) and ask it to prepare the language: the connection tells it the rules.
+   below, asking for the same file in your language. Or connect your agent (Connect an AI assistant,
+   in the community menu) and ask it to prepare the language: the connection tells it the rules.
 2. Paste the result, with the language's code (`fr`, `ja`, `pt-BR`) and its own name. An agent's
    work is already waiting for you under Waiting for me.
 3. Read the review: how much is translated, each entry that was refused and why, and a few
@@ -42,7 +42,6 @@ file back. Have someone who speaks the language read the result on the running s
 | `{0}`, `{1}` | A value the screen fills in: a name, a number, a date | Keep it, and move it to where it belongs in your sentence |
 | `{member}`, `{members}`, `{chapter}`, `{chapters}`, `{community}` | The installation's own words. An alumni network says alumnus and chapter; a club may say member and branch | Keep them. Do not write the word itself |
 | `{Member}`, `{Chapter}` ... | The same word with a capital letter | Use it where your language capitalises |
-| A value that starts or ends with a space | A fragment placed beside a name or number | Keep the space if your language needs one there |
 | `[Square-bracket headings]` in long values | Instructions a person copies to their AI assistant | Translate them like any other text |
 
 ## Counts
@@ -52,7 +51,7 @@ the format most translation tools and AI assistants already know. An entry that 
 count holds all its forms:
 
 ```
-"community.replies": "{0, plural, =0 {No replies yet} one {# reply} other {# replies}}"
+"example.replies": "{0, plural, =0 {No replies yet} one {# reply} other {# replies}}"
 ```
 
 `=0` is the exact case for none. `one`, `two`, `few`, `many`, `other` are your language's own

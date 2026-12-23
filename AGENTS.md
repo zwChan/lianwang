@@ -12,7 +12,7 @@ codebase small. Prefer deleting code to adding it.
 npm run setup        # start Postgres in Docker, migrate, seed a made-up university
 npm run dev          # http://bay.lianwang.localhost:3000  http://med.lianwang.localhost:3000  http://global.lianwang.localhost:3000
 npm run check        # typecheck + unit tests + chapter isolation suite
-npm run test:e2e     # browser tests on a production build (own database, port 3100)
+npm run test:e2e     # browser tests on a production build (two installations, own databases, ports 3100 and 3101)
 npm run db:reset     # wipe and reseed the local database
 npm run demo         # a demo with three chapters and made-up members, own database, http://bay.lianwang.localhost:3200
 ```
@@ -34,8 +34,9 @@ demo/build.ts    the demo: three chapters, made-up members and content for every
 tests/           unit, isolation (real Postgres), e2e (Playwright)
 infra/           scripts engineers run against Google Cloud; deploy/ holds the release and backup
                  jobs an installation copies into its own private repository
-docs/            design.md (how it works; update it with every behavior change), runbook.md,
-                 agent-access.md (how a person's own AI agent connects)
+docs/            design.md (how it works, what was decided and what is missing; update it with every behavior change),
+                 runbook.md, agent-access.md (how a person's own AI agent connects), translating.md (adding a language),
+                 verify.md (showing it works from the outside)
 ```
 
 ## Rules that must not be broken
@@ -55,7 +56,7 @@ docs/            design.md (how it works; update it with every behavior change),
    their own AI assistant: the site hands over instructions to copy (`src/lib/page-prompt.ts`) and
    takes back HTML. If a model is added later it must only draft: no tools,
    validated output, a person confirms before anything is saved, outside text treated as data.
-6. **Email addresses are never rendered to other members.** Only the chapter export includes them.
+6. **Email addresses are never rendered to other members.** Only the chapter export and the invitation lists admins and platform admins see include them.
 7. **Chapters change settings and content, never code.** A request only one chapter needs
    becomes a setting for all or is declined.
 8. **Database changes are additive first, and never edit a released file in `db/schema/`.** Add the new column, release, remove the old one in a
@@ -95,24 +96,25 @@ docs/            design.md (how it works; update it with every behavior change),
   is shown exactly as written, in every language. Changing a site's language never rewrites content.
 - Code, comments and commit messages are English.
 - A public page is HTML its admin pasted in, stored as it is and never trusted. It is only ever
-  shown through `PageView`, which puts it in a sandboxed frame without `allow-same-origin`. Never
+  shown through `PageView`, which puts it in a sandboxed frame without `allow-same-origin` (`PageFrame`; only another
+  website asked for with `<site-embed>` gets an ordinary frame). Never
   render `pages.html` into the site's own document, and never add `allow-same-origin` to that frame:
   a page's scripts would then act as the signed-in visitor.
-- Everything that needs sign-in lives under `/community`. Its layout shows the introduction to
+- What members do in a chapter lives under `/community` (`/me`, `/directory`, `/admin` and `/platform` need sign-in too). Its layout shows the introduction to
   anyone who is not a member of this chapter; pages there start with `communityMember()` and
-  return null when it is null. Actions there go through `asMember()`.
+  return null when it is null. Actions there go through `asMember()`, or `asNetworkMember()` in the global community.
 - Every post has an audience, `network` (every chapter) or `chapter` (this chapter only). The space sets the widest
   audience and the default; a post can be narrower, never wider (a database trigger enforces this).
   Whoever can see a post can reply. There is no per-reply setting.
-- Cross-chapter reading and replying goes only through the `network_*` functions in
-  `db/schema/0003_sharing.sql`. Never widen a table policy to share content; add or adjust a
+- Cross-chapter reading and replying goes only through the doorway functions: `network_*`, `directory_memberships`,
+  `shared_teaser`, `asset_location` and `reply_recipient`, first defined in `db/schema/0003_sharing.sql`. Never widen a table policy to share content; add or adjust a
   doorway function, and add a case to "the global community's doorways" in the isolation suite.
 - Forwarding to one's own chapter creates an ordinary local post that points at the original (`source_topic_id` /
   `source_event_id`). The original is never copied; cards load it through the doorways.
 - A chapter's feed never shows another chapter's posts. The global community (network home) does.
 - Each person can turn chapters off in the global community (`persons.hidden_chapters`; empty means
-  all, so a new chapter shows for everyone). It filters lists only: announcements and a post opened
-  by its link are always shown.
+  all, so a new chapter shows for everyone). It filters lists only: announcements, a post opened
+  by its link and a chapter opened by its chip are always shown.
 - An interest group is its introduction post in the `groups` space; a forum post joins it through
   `topics.group_id` (a trigger keeps it to the same chapter). There is no group table or membership.
 - A space is a row in `spaces` (kind: page, posts or events). Adding a posts space needs no code.

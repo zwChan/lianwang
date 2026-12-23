@@ -36,11 +36,11 @@ Level 3 is for **members and admins alike**. Two examples:
 
 ## Using it
 
-**Connect.** In My profile → Connect an AI assistant, a member names a connection and chooses whether it may only
+**Connect.** In Connect an AI assistant, in the community menu, a member names a connection and chooses whether it may only
 read, or also prepare. The screen says plainly that the agent will read what they can read and
 that this passes through whatever service runs the agent. The site then shows one connection
 address, once: `https://<site>/agent/<key>`. The key is stored only as a hash. A person can
-keep up to five connections; the same screen shows when each was last used and when it ends,
+keep up to five connections in a chapter, and renewing one that ran out counts as one of them; the same screen shows when each was last used and when it ends,
 with buttons to renew and to end.
 
 **The agent finds its own way.** Opening the connection address returns instructions written
@@ -60,7 +60,7 @@ the same rules and the same limits as if they had typed it. Or they discard it.
 |---|---|---|
 | Coming events the member can see, in their chapter and shared by others | A post | Send or publish anything |
 | Posts in their chapter, with replies | A reply to a post or event of their chapter | Read contact details or the member list |
-| The chapter's news and public pages | An event | Delete, moderate or invite |
+| The chapter's news (title and summary) and public pages | An event | Delete, moderate or invite |
 | What it has prepared that is still waiting | "I'm going" to an event | Act in another chapter |
 
 **An admin's agent, in addition**
@@ -80,15 +80,15 @@ and outside content. A new page or news item is created as a draft nobody sees u
 
 ## Made for agents that check in often
 
-- **"What changed since".** Lists take `?since=<time>` and return only what is new after it. A
+- **"What changed since".** Events, posts and news take `?since=<time>` and return only what is new after it. A
   daily check with nothing new answers `[]`.
-- **Unchanged means free.** Every answer carries a fingerprint; a request that already has it gets
+- **Unchanged means free.** Every JSON read carries a fingerprint; a request that already has it gets
   "not modified" and nothing else.
 - **Answers are plain.** Short JSON with the fields an agent needs. An event gives its time three
   ways: UTC, the event's time zone, and local time there.
 - **Mistakes explain themselves.** An expired or ended connection, a missing permission or a bad
   field answers with one sentence saying what is wrong and what to do.
-- **Fair limits.** 300 reads in ten minutes and 20 prepared items an hour, per connection or person.
+- **Fair limits.** 300 requests in ten minutes per connection, counted by each server process, and 20 prepared items an hour per person in a chapter.
 
 ## Open to any agent
 
@@ -106,7 +106,7 @@ gets a connection.
 ## Muting a member
 
 A chapter's admins can mute a member in Admin → Members. A muted member, and any agent of theirs,
-cannot post, reply or organise events in that chapter until an admin lifts it. They can still
+cannot post, reply, forward or organise events in that chapter, or reply through the global community, until an admin lifts it. They can still
 read and still say they are going to an event. It is what an admin uses when someone, or
 someone's agent, posts more than the community wants, and it is recorded in the audit log.
 
@@ -136,9 +136,9 @@ actions, which mark it done in the same transaction.
 ## Not built
 
 - An agent cannot upload a picture to the library.
-- An agent cannot read or reply to posts that other chapters shared; only events are shared across.
+- An agent cannot read or reply to posts that other chapters shared. It can read events they shared, but prepare a reply or "I'm going" only for its own chapter's events.
 - Events and posts have no "changed at" time, so `since` on events means "added since", and an
   edited event is not reported again.
 - No notice other than the mark in the menu.
-- Nobody has yet tried this with a real assistant product; it is tested with plain requests and
-  with the official MCP client library.
+- A real assistant has prepared languages through a connection; nobody has yet tried everyday use with a
+  common assistant product. The tests send plain requests.

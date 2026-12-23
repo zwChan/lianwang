@@ -49,7 +49,7 @@ show every part of the product. It lives in its own database, built from [`demo/
 
 Sign in as `admin@example.org` (platform admin) or any account the command prints. There are no
 passwords: the six-digit sign-in code is printed in the terminal. Photos are fetched from
-picsum.photos while the demo is built; nothing else needs a network.
+picsum.photos, and one animated picture from Wikimedia Commons, while the demo is built; nothing else needs a network.
 
 ## Develop
 
