@@ -1062,6 +1062,15 @@ test("a chapter admin can export the chapter's data", async ({ browser }) => {
   expect(data.chapter.slug).toBe("bay");
   expect(data.pages).toHaveLength(4);
   expect(data.members.map((m: { name: string }) => m.name)).toEqual(expect.arrayContaining(["平台管理员", "张三"]));
+  // The community is in it too, and news written with the editor keeps its body.
+  expect(data.spaces.map((s: { slug: string }) => s.slug)).toEqual(expect.arrayContaining(["forum", "hello", "groups", "events"]));
+  expect(data.community_posts.length).toBeGreaterThan(0);
+  expect(data.community_posts[0]).toEqual(expect.objectContaining({ space: expect.any(String), author: expect.any(String), audience: expect.any(String) }));
+  expect(data.replies.length).toBeGreaterThan(0);
+  expect(data.events[0]).toEqual(expect.objectContaining({ timezone: expect.any(String), visibility: expect.any(String), going: expect.any(Array) }));
+  expect(data.news.some((n: { html: string }) => n.html.length > 0)).toBe(true);
+  expect(data.pictures.every((p: { path: string }) => p.path.startsWith("/files/"))).toBe(true);
+  expect(JSON.stringify([data.community_posts, data.replies, data.events])).not.toContain("@example.org");
 });
 
 test("a removed member is locked out of the community at once", async ({ browser }) => {
