@@ -1675,3 +1675,29 @@ test("an admin's agent drafts a page; the admin previews and publishes it; an en
   expect(after.status).toBe(401);
   expect(JSON.parse(after.text).error).toContain("ended by its owner");
 });
+
+test("a removed member comes back only when an admin invites their address", async ({ browser }) => {
+  const admin = await signedIn(browser, "bay", ADMIN);
+  const zhang = await signedIn(browser, "bay", NEWCOMER); // removed from this chapter earlier
+  // A link made for a whole group does not undo the removal.
+  await admin.goto(site("bay", "/admin/members"));
+  await admin.getByLabel("用在哪个群").fill("湾区校友二群");
+  await admin.getByLabel("人数上限").fill("50");
+  await admin.getByRole("button", { name: "生成链接" }).click();
+  await zhang.goto((await admin.getByTestId("group-link").innerText()).trim());
+  await zhang.getByRole("button", { name: "确认加入" }).click();
+  await expect(zhang.getByText("您已被移出本校友会。只有管理员发到您邮箱的邀请才能让您重新加入。")).toBeVisible();
+
+  // An invitation an admin sends to their address does.
+  const since = mark();
+  await admin.goto(site("bay", "/admin/members"));
+  await admin.getByLabel("邀请名单").fill("张三 zhangsan@example.org");
+  await admin.getByRole("button", { name: "预览名单" }).click();
+  await admin.getByRole("button", { name: "发送 1 封邀请" }).click();
+  await expect(admin.getByRole("status")).toHaveText("已发出 1 封邀请。");
+  const link = lastMail(NEWCOMER, since)?.text.match(/http:\/\/bay\.lianwang\.localhost:\d+\/join\/[\w-]+/)?.[0] ?? "";
+  await zhang.goto(link);
+  await zhang.getByRole("button", { name: "确认加入" }).click();
+  await expect(zhang).toHaveURL(/\/community\/s\/hello/);
+  await expect(zhang.getByRole("navigation", { name: "社区导航" })).toBeVisible();
+});

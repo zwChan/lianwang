@@ -136,8 +136,8 @@ export async function savePlatformSettingsAction(form: FormData) {
 
 /**
  * Removes a person from every chapter at once and ends their sign-ins: for someone who
- * left the organisation or was banned. Their profile and posts stay, and an invitation
- * lets them join again. Each chapter's log records it as a platform admin's change.
+ * left the organisation or was banned. Their profile and posts stay, and an invitation an admin
+ * sends to their address lets them join again. Each chapter's log records it as a platform admin's change.
  */
 export async function removeEverywhereAction(form: FormData) {
   const tr = await getTr();
