@@ -7,8 +7,8 @@ export default defineConfig({
     include: ["tests/unit/**/*.test.ts", "tests/isolation/**/*.test.ts"],
     env: {
       SESSION_SECRET: "test-secret",
-      TEST_DATABASE_ADMIN_URL: process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://alumni:alumni@localhost:5433/alumni_test",
-      TEST_DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://app_user:app_user@localhost:5433/alumni_test",
+      TEST_DATABASE_ADMIN_URL: process.env.TEST_DATABASE_ADMIN_URL ?? "postgres://lianwang:lianwang@localhost:5433/lianwang_test",
+      TEST_DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://app_user:app_user@localhost:5433/lianwang_test",
     },
     fileParallelism: false,
   },

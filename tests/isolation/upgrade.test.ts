@@ -9,7 +9,7 @@ import { ensureDatabase } from "../../db/migrate";
 import { fieldsOr } from "@/lib/profile";
 import { labelsOr } from "@/lib/spaces";
 
-const ADMIN_URL = process.env.TEST_DATABASE_ADMIN_URL!.replace(/\/[^/]+$/, "/alumni_test_upgrade");
+const ADMIN_URL = process.env.TEST_DATABASE_ADMIN_URL!.replace(/\/[^/]+$/, "/lianwang_test_upgrade");
 const dir = join(process.cwd(), "db", "schema");
 const files = readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
 let sql: postgres.Sql;

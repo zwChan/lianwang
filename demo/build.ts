@@ -2,7 +2,7 @@
 // one in English, and the network home in English), about
 // twenty made-up members, and posts, groups, events, replies and photos that
 // exercise every part of the product. It lives in its own database
-// (alumni_demo), so development and test data are left alone.
+// (lianwang_demo), so development and test data are left alone.
 //
 //   npm run demo      rebuild the demo database, then serve it on port 3200
 //
@@ -286,10 +286,10 @@ ${cover ? `<img class="photo" src="${cover}" alt="旧金山湾区">` : ""}
 }
 
 const admin = new URL(process.env.DATABASE_ADMIN_URL ?? "");
-admin.pathname = "/alumni_demo";
+admin.pathname = "/lianwang_demo";
 const invite = await build(admin.toString());
 console.log(`
-Demo built in database alumni_demo: 3 chapters, ${PEOPLE.length + 2} members.
+Demo built in database lianwang_demo: 3 chapters, ${PEOPLE.length + 2} members.
 
   http://bay.lianwang.localhost:${PORT}      示例大学湾区校友会      (full site, most content)
   http://med.lianwang.localhost:${PORT}      示例大学医学院湾区校友会  (one-page site)

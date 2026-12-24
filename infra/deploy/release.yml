@@ -18,8 +18,9 @@ concurrency: release
 
 env:
   SOURCE: zwChan/lianwang
-  REGION: us-west1
-  SERVICE: alumni
+  # Your region, and the name of your Cloud Run service and of its Artifact Registry repository.
+  REGION: ${{ vars.GCP_REGION }}
+  SERVICE: ${{ vars.GCP_SERVICE || 'lianwang' }}
 
 # bash with pipefail, so a failed export stops the job instead of saving an empty file.
 defaults:
@@ -45,7 +46,7 @@ jobs:
 
       - name: Build the image
         run: |
-          image="$REGION-docker.pkg.dev/${{ vars.GCP_PROJECT }}/alumni/app:$(git rev-parse HEAD)"
+          image="$REGION-docker.pkg.dev/${{ vars.GCP_PROJECT }}/$SERVICE/app:$(git rev-parse HEAD)"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
           docker build -t "$image" .

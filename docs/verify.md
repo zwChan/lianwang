@@ -32,4 +32,4 @@ the pictures; a passing run is not the evidence.
 
 ## Clean up
 
-Nothing to stop. The databases `alumni_e2e` and `alumni_e2e_company` are rebuilt on the next run.
+Nothing to stop. The databases `lianwang_e2e` and `lianwang_e2e_company` are rebuilt on the next run.
