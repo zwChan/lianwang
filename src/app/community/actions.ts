@@ -278,6 +278,8 @@ function eventFields(form: FormData, isAdmin: boolean, chapterZone: string) {
     cover: IMAGE_PATH.test(text(form, "cover_url", 200)) ? text(form, "cover_url", 200) : null,
     // Putting an event on the public site is the chapter's call, so only its admins can.
     visibility: wanted === "members" ? "members" : wanted === "public" && isAdmin ? "public" : "network",
+    // An organiser who is not an admin cannot make an event public, but changing a detail must not take it off the public site.
+    keepsPublic: wanted === "public" && !isAdmin,
   };
 }
 
@@ -312,7 +314,8 @@ export async function updateEventAction(form: FormData) {
   if (!f.title || !f.local) redirect(withQuery(`/community/e/${id}`, { edit: "1", error: tr("community.add_a_name_and_a_time") }));
   await asMember(async (tx, m) => {
     await tx`update events set title = ${f.title}, starts_at = (${f.local}::text::timestamp at time zone ${f.zone}), timezone = ${f.zone},
-               location = ${f.location}, luma_url = ${f.luma}, summary = ${f.summary}, details_md = ${f.details}, visibility = ${f.visibility}, cover_url = ${f.cover}
+               location = ${f.location}, luma_url = ${f.luma}, summary = ${f.summary}, details_md = ${f.details}, cover_url = ${f.cover},
+               visibility = case when ${f.keepsPublic} and visibility = 'public' then 'public' else ${f.visibility} end
              where chapter_id = ${m.chapterId} and id = ${id} and (created_by = ${m.personId} or ${m.isAdmin})`;
   });
   invalidateSite(ctx!.chapter.id);
