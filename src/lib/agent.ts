@@ -51,6 +51,19 @@ export async function createConnection(tx: Tx, c: { chapterId: string; personId:
   return key;
 }
 
+/** Gives a connection another seven days from now. Bringing back one that ran out counts against the limit, like making a new one. */
+export async function renewConnection(tx: Tx, c: { chapterId: string; personId: string; id: string }): Promise<boolean> {
+  if (!/^[0-9a-f-]{36}$/i.test(c.id)) return false;
+  const rows = await tx`
+    update agent_connections c set expires_at = now() + ${`${CONNECTION_DAYS} days`}::interval
+    where c.chapter_id = ${c.chapterId} and c.person_id = ${c.personId} and c.id = ${c.id} and c.revoked_at is null
+      and (c.expires_at > now() or ${MAX_CONNECTIONS} > (
+        select count(*) from agent_connections o
+        where o.chapter_id = c.chapter_id and o.person_id = c.person_id and o.revoked_at is null and o.expires_at > now()))
+    returning c.id`;
+  return rows.length > 0;
+}
+
 const reads = new Map<string, { n: number; until: number }>();
 
 /** Who is asking, from the key in the address. Every agent request starts here. */
