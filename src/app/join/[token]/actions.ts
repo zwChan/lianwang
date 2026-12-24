@@ -66,15 +66,16 @@ export async function joinConfirmAction(form: FormData) {
     const [prior] = await tx<{ status: string }[]>`
       select status from memberships where chapter_id = ${chapter.id} and person_id = ${personId}`;
     if (prior?.status === "active") return { personId, already: true };
-    if (prior?.status === "removed") return { error: tr("join.you_were_removed_from_this_chapter_contact") };
-    const pending = prior?.status === "pending"; // they applied, and a member has now invited them
+    // Someone who was removed comes back only when an admin invites their address: a member's or a group's link must not undo a removal.
+    if (prior?.status === "removed" && !inv.email) return { error: tr("join.you_were_removed_from_this_chapter_contact") };
+    const returning = Boolean(prior); // they applied and a member has now invited them, or an admin invited them back
 
     const [used] = await tx`
       update invitations set used_count = used_count + 1
       where id = ${inv.id} and used_count < max_uses and revoked_at is null and expires_at > now() returning id`;
     if (!used) return { error: tr("join.this_invitation_link_no_longer_works") };
-    if (pending) {
-      await tx`update memberships set status = 'active', role = ${inv.grant_role}, invited_by = ${inv.created_by}, invitation_id = ${inv.id}, joined_at = now()
+    if (returning) {
+      await tx`update memberships set status = 'active', muted_at = null, role = ${inv.grant_role}, invited_by = ${inv.created_by}, invitation_id = ${inv.id}, joined_at = now()
                where chapter_id = ${chapter.id} and person_id = ${personId}`;
     } else {
       await tx`insert into memberships (chapter_id, person_id, role, invited_by, invitation_id)
