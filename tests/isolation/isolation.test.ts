@@ -206,6 +206,23 @@ describe("agent connections", () => {
     await expect(owner`update agent_connections set expires_at = now() + interval '30 days' where chapter_id = ${bay}`).rejects.toThrow(/check constraint/);
   });
 
+  it("cannot pass the limit by renewing ones that ran out", async () => {
+    const { MAX_CONNECTIONS, renewConnection } = await import("../../src/lib/agent");
+    await owner`delete from agent_connections where chapter_id = ${bay} and person_id = ${person}`;
+    const row = (name: string, ends: string) => owner<{ id: string }[]>`
+      insert into agent_connections (chapter_id, person_id, name, key_hash, expires_at)
+      values (${bay}, ${person}, ${name}, ${`renew-${name}`}, now() + ${ends}::interval) returning id`;
+    const [old] = await row("ran out", "-1 day");
+    const live = [];
+    for (let i = 0; i < MAX_CONNECTIONS; i++) live.push((await row(`live ${i}`, "1 day"))[0].id);
+    const renew = (id: string) => as({ chapterId: bay, personId: person }, (tx) => renewConnection(tx, { chapterId: bay, personId: person, id }));
+    expect(await renew(old.id)).toBe(false); // five are live already
+    expect(await renew(live[0])).toBe(true); // a live one is always renewed
+    await owner`update agent_connections set revoked_at = now() where id = ${live[1]}`;
+    expect(await renew(old.id)).toBe(true); // room again
+    await owner`delete from agent_connections where chapter_id = ${bay} and person_id = ${person}`;
+  });
+
   it("and what an agent prepared stays inside its chapter, like everything else", async () => {
     await owner`insert into agent_items (chapter_id, person_id, kind, payload) values (${med}, ${person}, 'post', '{"title": "secret draft"}')`;
     const seen = await as({ chapterId: bay, personId: person }, (tx) => tx`select 1 from agent_items where payload->>'title' = 'secret draft'`);

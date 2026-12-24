@@ -9,7 +9,7 @@ import { audit } from "@/lib/audit";
 import { withQuery } from "@/lib/guard";
 import { profileFromForm, profileIncomplete } from "@/lib/profile";
 import { getProfileFields } from "@/lib/language";
-import { CONNECTION_DAYS, MAX_CONNECTIONS, createConnection } from "@/lib/agent";
+import { CONNECTION_DAYS, MAX_CONNECTIONS, createConnection, renewConnection } from "@/lib/agent";
 
 export async function updateProfileAction(form: FormData) {
   const tr = await getTr();
@@ -77,10 +77,10 @@ export async function renewAgentConnectionAction(form: FormData) {
   const ctx = await getContext();
   const person = ctx?.session?.person;
   if (!ctx || !person) redirect("/signin?next=/me/agents");
-  await withContext({ chapterId: ctx.chapter.id, personId: person.id }, (tx) =>
-    tx`update agent_connections set expires_at = now() + ${`${CONNECTION_DAYS} days`}::interval
-       where chapter_id = ${ctx.chapter.id} and person_id = ${person.id} and id = ${String(form.get("id") ?? "")} and revoked_at is null`,
+  const renewed = await withContext({ chapterId: ctx.chapter.id, personId: person.id }, (tx) =>
+    renewConnection(tx, { chapterId: ctx.chapter.id, personId: person.id, id: String(form.get("id") ?? "") }),
   );
+  if (!renewed) redirect(withQuery("/me/agents", { error: tr("me.you_can_keep_at_most_connections_at", [MAX_CONNECTIONS]) }));
   redirect(withQuery("/me/agents", { notice: tr("me.renewed_for_days", [CONNECTION_DAYS]) }));
 }
 
