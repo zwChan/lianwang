@@ -348,6 +348,18 @@ describe("the global community's doorways", () => {
     expect(event.source_event_id).toBe(ids[med].sharedEvent);
   });
 
+  it("refuse a muted member's reply and forward, and still let them read", async () => {
+    await owner`update memberships set muted_at = now() where chapter_id = ${bay} and person_id = ${person}`;
+    try {
+      await expect(asBay((tx) => tx`select network_reply(${ids[med].shared}, null, 'x')`)).rejects.toThrow(/muted/);
+      await expect(asBay((tx) => tx`select network_reply(null, ${ids[med].sharedEvent}, 'x')`)).rejects.toThrow(/muted/);
+      await expect(asBay((tx) => tx`select network_forward(${ids[med].shared}, null, ${bay}, '')`)).rejects.toThrow(/muted/);
+      expect((await asBay((tx) => tx`select 1 from network_topics(${ids[med].shared})`)).length).toBe(1);
+    } finally {
+      await owner`update memberships set muted_at = null where chapter_id = ${bay} and person_id = ${person}`;
+    }
+  });
+
   it("refuse to forward local content, into a chapter the person is not in, or back into its own chapter", async () => {
     await expect(asBay((tx) => tx`select network_forward(${ids[med].topic}, null, ${bay}, '')`)).rejects.toThrow(/not shared/);
     await expect(asBay((tx) => tx`select network_forward(null, ${ids[med].event}, ${bay}, '')`)).rejects.toThrow(/not shared/);

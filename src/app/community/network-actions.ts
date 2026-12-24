@@ -22,6 +22,8 @@ async function asNetworkMember<T>(fn: (tx: Tx, n: Net) => Promise<T>): Promise<T
   );
 }
 
+/** The doorways refuse a muted member by name, so the page can say why. */
+const isMuted = (error: unknown) => error instanceof Error && error.message === "muted";
 const text = (form: FormData, key: string, max: number) => String(form.get(key) ?? "").trim().slice(0, max);
 const backOf = (form: FormData) => safeNext(String(form.get("back") ?? ""), "/community");
 
@@ -32,12 +34,14 @@ export async function networkReplyAction(form: FormData) {
   const body = text(form, "body", 3000);
   const back = backOf(form);
   if ((!isUuid(topic) && !isUuid(event)) || !body) redirect(withQuery(back, { error: tr("community.write_a_reply_first") }));
+  let muted = false;
   const ok = await asNetworkMember(async (tx) => {
     try {
       await tx.savepoint((sp) => sp`select network_reply(${isUuid(topic) ? topic : null}, ${isUuid(topic) ? null : event}, ${body})`);
       return true;
-    } catch {
-      return false; // no longer shared with all chapters, or deleted
+    } catch (error) {
+      muted = isMuted(error);
+      return false; // muted, no longer shared with all chapters, or deleted
     }
   });
   if (ok) {
@@ -49,7 +53,7 @@ export async function networkReplyAction(form: FormData) {
       });
     }
   }
-  redirect(withQuery(back, ok ? {} : { error: tr("community.this_is_no_longer_shared_with_everyone") }));
+  redirect(withQuery(back, ok ? {} : { error: tr(muted ? "community.an_admin_has_muted_you_in_this" : "community.this_is_no_longer_shared_with_everyone") }));
 }
 
 export async function networkDeleteReplyAction(form: FormData) {
@@ -76,15 +80,17 @@ export async function forwardAction(form: FormData) {
   const chapter = text(form, "chapter", 40);
   const back = backOf(form);
   if ((!isUuid(topic) && !isUuid(event)) || !isUuid(chapter)) redirect(back);
+  let muted = false;
   const ok = await asNetworkMember(async (tx) => {
     try {
       await tx.savepoint((sp) => sp`select network_forward(${isUuid(topic) ? topic : null}, ${isUuid(topic) ? null : event}, ${chapter}, ${text(form, "comment", 1000)})`);
       return true;
-    } catch {
+    } catch (error) {
+      muted = isMuted(error);
       return false;
     }
   });
-  redirect(withQuery(back, ok ? { notice: tr("community.forwarded_to_your_chapter_s_forum_where") } : { error: tr("community.could_not_forward_you_are_not_a") }));
+  redirect(withQuery(back, ok ? { notice: tr("community.forwarded_to_your_chapter_s_forum_where") } : { error: tr(muted ? "community.an_admin_has_muted_you_in_this" : "community.could_not_forward_you_are_not_a") }));
 }
 
 /** A platform admin takes a post out of the global community. It stays in its home chapter. */
