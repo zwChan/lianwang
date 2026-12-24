@@ -26,7 +26,7 @@ function shape(text: string): Shape {
   return { values: [...values].sort(), plurals: [...plurals] };
 }
 
-/** Whether the runtime knows this language code ("fr", "pt-BR", "ja"). */
+/** Whether the runtime knows this language code ("fr", "fr-CA", "pt-BR"). */
 export function isLanguageCode(code: string): boolean {
   if (!/^[a-z]{2,3}(-[A-Za-z0-9]{2,8}){0,2}$/.test(code)) return false;
   try {

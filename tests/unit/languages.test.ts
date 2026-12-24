@@ -29,18 +29,18 @@ describe("a language an installation adds", () => {
 
   it("works for any language: its own plural rules, and English wherever it has no entry yet", () => {
     setAddedLanguages([
-      { code: "ja", name: "日本語", entries: { "common.sign_in": "ログイン", "community.replies": "{0, plural, other {返信 # 件}}", "term.member": "メンバー" } },
-      { code: "ru", name: "Русский", entries: { "community.replies": "{0, plural, one {# ответ} few {# ответа} many {# ответов} other {# ответа}}" } },
+      { code: "fr", name: "Français", entries: { "common.sign_in": "Se connecter", "community.replies": "{0, plural, one {# réponse} many {# de réponses} other {# réponses}}", "term.member": "membre" } },
     ]);
-    expect(langs().map((l) => l.id)).toEqual(["en", "zh", "ja", "ru"]);
-    expect(langOr("ja")).toBe("ja");
-    expect(translate("ja", DEFAULT_TERMS, "common.sign_in")).toBe("ログイン");
-    expect(translate("ja", DEFAULT_TERMS, "community.replies", [3])).toBe("返信 3 件");
-    expect([1, 3, 5, 21].map((n) => translate("ru", DEFAULT_TERMS, "community.replies", [n]))).toEqual(["1 ответ", "3 ответа", "5 ответов", "21 ответ"]);
-    expect(translate("ja", DEFAULT_TERMS, "common.forum")).toBe(translate("en", DEFAULT_TERMS, "common.forum"));
-    expect(Object.keys(missingEntries("ja")).length).toBe(total - 3);
+    expect(langs().map((l) => l.id)).toEqual(["en", "zh", "fr"]);
+    expect(langOr("fr")).toBe("fr");
+    expect([1, 2].map((n) => translate("en", DEFAULT_TERMS, "community.posts", [n]))).toEqual(["1 post", "2 posts"]);
+    expect(translate("fr", DEFAULT_TERMS, "common.sign_in")).toBe("Se connecter");
+    // French counts none as one, and a million as "many": the forms are the language's, not English's.
+    expect([0, 1, 3, 1000000].map((n) => translate("fr", DEFAULT_TERMS, "community.replies", [n]))).toEqual(["0 réponse", "1 réponse", "3 réponses", "1\u202f000\u202f000 de réponses"]);
+    expect(translate("fr", DEFAULT_TERMS, "common.forum")).toBe(translate("en", DEFAULT_TERMS, "common.forum"));
+    expect(Object.keys(missingEntries("fr")).length).toBe(total - 3);
     expect(previewText({ code: "fr", name: "Français", entries: { "common.sign_in": "Se connecter" } }, "common.sign_in")).toBe("Se connecter");
     setAddedLanguages([]);
-    expect(langOr("ja")).toBe("en");
+    expect(langOr("fr")).toBe("en");
   });
 });

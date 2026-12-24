@@ -50,17 +50,17 @@ describe("interface text", () => {
   it("says in one sentence what is wrong with an entry", () => {
     const english = "{0, plural, one {# reply from {1}} other {# replies from {1}}}";
     expect(entryProblem(english, "{0, plural, one {# réponse de {1}} many {# de réponses de {1}} other {# réponses de {1}}}", "fr")).toBeNull();
-    expect(entryProblem(english, "{0, plural, other {{1} から {0} 件の返信}}", "ja")).toBeNull();
+    expect(entryProblem(english, "{0, plural, other {{1} 的 {0} 条回复}}", "zh")).toBeNull();
     expect(entryProblem(english, "{0, plural, =0 {Нет ответов} one {# ответ} few {# ответа} many {# ответов} other {# ответа}}", "ru")).toMatch(/leaves out \{1\}/);
     expect(entryProblem(english, "{0, plural, one {# réponse de {1}}}", "fr")).toMatch(/not valid ICU MessageFormat/);
-    expect(entryProblem(english, "{0, plural, few {x {1}} other {y {1}}}", "ja")).toMatch(/plural form "few", which this language does not use \(it uses: other\)/);
+    expect(entryProblem(english, "{0, plural, few {x {1}} other {y {1}}}", "zh")).toMatch(/plural form "few", which this language does not use \(it uses: other\)/);
     expect(entryProblem("Hello {0}", "Bonjour {0} et {2}", "fr")).toBe("uses {2}, which the English text does not have");
     expect(entryProblem(english, "{0, plural, two {x {1}} other {y {1}}}", "fr")).toMatch(/it uses: one, many, other\)/);
     expect(entryProblem("Invite {members}", "Inviter des {Members}", "fr")).toBeNull();
     expect(entryProblem("Members of this {chapter}", "Membres de l'{chapter}", "fr")).toMatch(/straight apostrophe directly before/);
     expect(entryProblem("Members of this {chapter}", "Membres de l\u2019{chapter}", "fr")).toBeNull();
     expect(entryProblem("It's {0}'s turn", "C'est le tour de {0}", "fr")).toBeNull();
-    expect(["fr", "pt-BR", "ja", "zh"].map(isLanguageCode)).toEqual([true, true, true, true]);
+    expect(["fr", "fr-CA", "pt-BR", "zh"].map(isLanguageCode)).toEqual([true, true, true, true]);
     expect(["", "french", "../x", "xx-", "<fr>"].map(isLanguageCode)).toEqual([false, false, false, false, false]);
   });
 
