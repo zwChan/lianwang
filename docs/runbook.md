@@ -13,22 +13,22 @@ organisation's settings and secrets away from the shared code.
    - the records Google shows when the first address is mapped (`infra/map-domain.sh example.org`)
    - `CNAME *  ghs.googlehosted.com` so every chapter subdomain reaches Google
    - the sender records your email provider gives you
-2. **Database.** One Neon project in the Oregon region. In it, run `npm run db:migrate` with `DATABASE_ADMIN_URL` set to the owner connection string.
+2. **Database.** One Neon project in the region nearest your members. In it, run `npm run db:migrate` with `DATABASE_ADMIN_URL` set to the owner connection string.
    It creates the `app_user` role with a default password; change it at once:
    `alter role app_user password '...'`. The app's `DATABASE_URL` uses `app_user` and the pooled host.
 3. **Google Cloud.** One project. Enable Cloud Run, Artifact Registry and Secret Manager.
-   Create: an Artifact Registry repository `alumni` in `us-west1`; two buckets (uploads, backups;
-   set a 30-day delete rule on the backups bucket); one Cloud Run service, `alumni`, with max instances 2 and these settings from Secret Manager or plain variables:
+   Choose a region near your members and a name for the service (`lianwang` below). Create: an Artifact Registry repository of that name in that region; two buckets (uploads, backups;
+   set a 30-day delete rule on the backups bucket); one Cloud Run service of that name, with max instances 2 and these settings from Secret Manager or plain variables:
    `DATABASE_URL`, `SESSION_SECRET`, `BASE_URL_SCHEME=https`, `COOKIE_DOMAIN=.example.org` (the domain every site shares: it is what makes one sign-in cover all of them; the platform console warns when a site is outside it),
    `EMAIL_DRIVER=resend`, `RESEND_API_KEY`, `EMAIL_FROM`, `STORAGE_DRIVER=gcs`, `GCS_BUCKET`.
    Give the service's identity access to the uploads bucket.
 4. **Your deployment repository.** Create a private repository and copy `infra/deploy/release.yml`
    and `infra/deploy/backup.yml` into its `.github/workflows/`. Set up workload identity federation
    for the deploy service account, allowing that repository. Its variables:
-   `GCP_PROJECT`, `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `BACKUP_BUCKET`, `PRODUCTION_SITES`
+   `GCP_PROJECT`, `GCP_REGION`, `GCP_SERVICE` (when it is not `lianwang`), `GCP_WIF_PROVIDER`, `GCP_DEPLOY_SA`, `BACKUP_BUCKET`, `PRODUCTION_SITES`
    (space-separated site URLs for the smoke test). Secret: `PRODUCTION_DATABASE_ADMIN_URL`. To release, open its Actions tab, choose `release`, and run it; it takes the version to release
    (default `main`).
-5. **Addresses.** `infra/map-domain.sh` for each of: `example.org`, `www.example.org`, `bay.example.org`,
+5. **Addresses.** `REGION=<region> infra/map-domain.sh <address>` for each of: `example.org`, `www.example.org`, `bay.example.org`,
    `global.example.org`, `med.example.org`.
 6. **Keep awake.** One Cloud Scheduler job requesting `/api/health` every 5 minutes. It does not touch the database.
 7. **First data.** Two ways to start:
@@ -70,15 +70,15 @@ in the app changes. Keep three things in mind:
 
 1. Whoever decides for your organisation agrees.
 2. A platform admin creates it at `global.example.org/platform`. The person named as its first admin gets an invitation email.
-3. `infra/map-domain.sh <slug>.example.org`, and add the URL to `PRODUCTION_SITES`.
+3. `REGION=<region> infra/map-domain.sh <slug>.example.org`, and add the URL to `PRODUCTION_SITES`.
 
 ## Go back to the previous version
 
 The release job does this by itself when its check of the sites fails. By hand:
 
 ```
-gcloud run revisions list --service alumni --region us-west1
-gcloud run services update-traffic alumni --region us-west1 --to-revisions <revision>=100
+gcloud run revisions list --service lianwang --region <region>
+gcloud run services update-traffic lianwang --region <region> --to-revisions <revision>=100
 ```
 
 ## Restore the database

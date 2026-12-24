@@ -3,8 +3,8 @@ import { defineConfig } from "@playwright/test";
 // Another program may hold the usual port; E2E_PORT moves the tests elsewhere.
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const env = {
-  DATABASE_URL: "postgres://app_user:app_user@localhost:5433/alumni_e2e",
-  DATABASE_ADMIN_URL: "postgres://alumni:alumni@localhost:5433/alumni_e2e",
+  DATABASE_URL: "postgres://app_user:app_user@localhost:5433/lianwang_e2e",
+  DATABASE_ADMIN_URL: "postgres://lianwang:lianwang@localhost:5433/lianwang_e2e",
   SESSION_SECRET: "e2e-secret",
   BASE_URL_SCHEME: "http",
   COOKIE_DOMAIN: ".lianwang.localhost",

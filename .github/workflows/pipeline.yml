@@ -17,10 +17,10 @@ jobs:
     services:
       db:
         image: postgres:17-alpine
-        env: { POSTGRES_USER: alumni, POSTGRES_PASSWORD: alumni, POSTGRES_DB: alumni }
+        env: { POSTGRES_USER: lianwang, POSTGRES_PASSWORD: lianwang, POSTGRES_DB: lianwang }
         ports: ["5433:5432"]
         options: >-
-          --health-cmd "pg_isready -U alumni" --health-interval 2s --health-timeout 3s --health-retries 30
+          --health-cmd "pg_isready -U lianwang" --health-interval 2s --health-timeout 3s --health-retries 30
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

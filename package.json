@@ -20,7 +20,7 @@
     "db:reset": "tsx db/migrate.ts --reset && tsx db/seed.ts",
     "env": "node -e \"fs.existsSync('.env.local') || fs.copyFileSync('.env.example', '.env.local')\"",
     "setup": "npm run env && npm run db:up && npm run db:reset",
-    "demo": "npm run env && npm run db:up && tsx demo/build.ts && DATABASE_URL=postgres://app_user:app_user@localhost:5433/alumni_demo PUBLIC_PORT=3200 COOKIE_DOMAIN=.lianwang.localhost NEXT_DIST_DIR=.next-demo next dev -p 3200",
+    "demo": "npm run env && npm run db:up && tsx demo/build.ts && DATABASE_URL=postgres://app_user:app_user@localhost:5433/lianwang_demo PUBLIC_PORT=3200 COOKIE_DOMAIN=.lianwang.localhost NEXT_DIST_DIR=.next-demo next dev -p 3200",
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:isolation": "vitest run tests/isolation",

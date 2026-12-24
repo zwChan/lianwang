@@ -7,7 +7,7 @@ name: nightly-backup
 
 on:
   schedule:
-    - cron: "17 10 * * *" # 02:17 Pacific
+    - cron: "17 10 * * *" # 10:17 UTC. Choose an hour when your members are asleep.
   workflow_dispatch:
 
 # bash with pipefail, so a failed export stops the job instead of saving an empty file.
