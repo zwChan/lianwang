@@ -103,8 +103,8 @@ and moderation are kept for admins.
 Joining is by invitation.
 
 - **A member's link**: up to 20 people, 14 days.
-- **A group link** made by an admin for a whole chat group, with a limit and expiry they choose. It is named, so it can be told apart and revoked.
-- **Batch invitation by email**: one single-use link per address.
+- **A group link** made by an admin for a whole chat group, with a limit (up to 2,000 people) and expiry (up to 90 days) they choose. It is named, so it can be told apart and revoked.
+- **Batch invitation by email**: one single-use link per address, good for 30 days, up to 500 addresses at a time.
 - **Invited by email address, without the link**: a chapter's first admin, or anyone invited by email, can simply sign in on that chapter's site with the invited address. A verified address is the proof, so they are taken straight to their invitation. An address nobody invited is told so on the page it lands on, with how to join.
 - **Coming back**: someone who was removed joins again only by an invitation an admin sends to their address. A member's or a group's link does not undo a removal.
 - **Applying from another chapter**: a member of one chapter applies to another with one tap. That chapter's admin approves or declines. The chapter's contact address, when it has set one, gets an email about the application, and the applicant gets one on approval. An invitation link admits them at once.
@@ -133,7 +133,8 @@ does not reach. A link opened while signed out returns to that page after sign-i
 ### The chapter community
 
 A sidebar of spaces, a feed in the middle, upcoming events and new members at the side. A
-visitor sees a short introduction, the member count, a sign-in button and how to get invited.
+visitor sees a short introduction, the member count, a sign-in button and how to get invited. A member of
+another chapter also sees up to three upcoming events this chapter shared.
 
 | Space | Holds | Default audience |
 |---|---|---|
@@ -143,7 +144,7 @@ visitor sees a short introduction, the member count, a sign-in button and how to
 | Forum | The general space. Posts can carry one of the installation's labels (up to twelve; none until it defines some), be filtered, searched and marked resolved. | All chapters |
 | Interest groups | One post per group: what it is, who runs it, how to join. The post is the group's page. | All chapters |
 | Events | Events, organised by any member. | All chapters |
-| Members | The member list, searchable by name, tag and the installation's short text fields, in this chapter or all. | All chapters' members |
+| Members | The member list, searchable by name, tag and the installation's short text fields, in this chapter or all. It shows up to 300 people; a search narrows it. | All chapters' members |
 
 - **Posts**: Markdown and up to nine photos, one level of replies. A post can be photos alone, with no text. Authors edit their own text and photos and delete their own; admins pin and delete. The author gets an email for each reply by someone else, as does an event's organiser, and can switch that off. A person can send 10 posts and 60 replies an hour. An admin can mute a member, who can then read and say they are going, but not post, reply, forward or organise events, in the chapter or through the global community.
 - **Interest groups**: a group is its introduction post, created by any member. There is no group membership. A forum post can name one group, chosen in the post box or by posting from the group's page; it stays an ordinary forum post, shows the group as a link, and is listed on the group's page. Whoever started the group, and the chapter's admins, can change its name, introduction and pictures from Group settings (an admin's change is logged), can change who sees it in either direction, and can end it: its posts stay and it takes no new ones. In the global community a shared group lists its shared posts; members of other chapters reply but do not post into it.
@@ -158,7 +159,7 @@ visitor sees a short introduction, the member count, a sign-in button and how to
 - **Reaching people**: the platform sends no feed notifications. Every post and event has a share button that copies its title and link for pasting into a chat group.
 - **Events from elsewhere**: the "Upcoming events" list beside a chapter's feed also shows up to three events that other chapters shared with everyone, each naming its chapter and opening in the global community. Posts are not brought in: the feed stays local.
 - **Time zones**: any zone, named by the language itself ("Pacific Time", "印度时间"); a picker lists the installation's own zones first. Each chapter has one, the default for its events and the zone its other dates are shown in, and each event records its own. An event's time is shown as local time at the event with the zone named. A reader elsewhere also sees their own time.
-- **Adding spaces**: an admin adds a posts space from settings and chooses how widely it is shared: shared by default, this chapter by default with the writer free to share, or this chapter only. Narrowing a space narrows every post already in it. No code.
+- **Adding spaces**: an admin adds a posts space from settings and chooses how widely it is shared: shared by default, this chapter by default with the writer free to share, or this chapter only. Narrowing a space narrows every post already in it. An admin can also rename a space and change its one-line description. No code.
 
 #### Audience: one setting per post
 
@@ -176,8 +177,8 @@ and reply there. Members write in their own chapter, so every post has a home ch
 admins are responsible for it.
 
 - **Choosing chapters**: every chapter is shown by default. A member can untick the chapters they do not want to see, from a small control above the feed; a chapter that joins later is shown until they untick it. The choice filters the lists only, including the events from elsewhere beside their own chapter's feed. Announcements, a post opened by its link, and a chapter opened by its chip are always shown. At least one chapter stays ticked. Greetings are left out of the global feed and have a tab of their own.
-- **Announcements**: platform admins only. The three newest are shown at the top of every chapter's feed for two weeks.
-- **Forwarding** (Forward to my chapter): a member forwards a shared post or event into their own chapter's forum. It becomes a local post that points at the original. The original is never copied; if it is withdrawn, the forward says so.
+- **Announcements**: platform admins only. The three newest are shown at the top of every chapter's feed for two weeks, and at the top of the global feed with no time limit.
+- **Forwarding** (Forward to my chapter): a member forwards a shared post or event into their own chapter's forum. It becomes a local post that points at the original. The original is never copied; if it is withdrawn, the forward says so. Forwarding the same thing twice gives the first forward, and a forward cannot be forwarded on. A chapter with no forum takes it in its first open space.
 - **Withdrawing**: the author, a chapter admin, or a platform admin can narrow a post to its chapter, and it leaves the global community at once.
 
 ### Chapter sites and admin
@@ -194,7 +195,7 @@ admins are responsible for it.
 - **Two live lists** can be asked for in a page, and the site fills them in: `<site-events>` and `<site-news>`.
 - **Another website inside a page** (a calendar, a map, a form, a video) is asked for with `<site-embed src="https://…">`. Frames written inside the sealed page mostly fail, so the site shows an embed as an ordinary frame of that website's own, between the parts of the page.
 - **Scripts are reported, not forbidden.** On every save the site records in the audit log how many scripts a page has and which websites it loads from, tells the admin in plain words, and marks the page in the page list. When a chapter admin publishes new scripts or outside content, platform admins get one email, and the platform console lists such pages with a button that copies review instructions for the platform admin's own AI assistant. The platform itself does not judge or fix pages.
-- **Public events** each have a page anyone can open, with add-to-calendar.
+- **Public events** each have a page anyone can open, with add-to-calendar. A chapter's home page lists its upcoming public events even when the page did not ask for a list.
 - **Admin screens**: pages, news, pictures, members and applications, invitations, community spaces, settings, an export of everything the chapter wrote (its site, its community and its members; pictures by address), and the latest changes made by admins and platform admins.
 
 ### Languages and wording
@@ -277,7 +278,7 @@ The site is built so that people can bring their own AI assistant to it, in thre
 1. **Hand-over** (pages, news): the site gives instructions to copy, the assistant writes HTML, the person pastes it back.
 2. **Paste to fill** (events): the assistant returns a small JSON object, and the event form fills itself in from it (`src/lib/event-fill.ts`). The form stays the main way; this is an optional shortcut above it. Only known fields are read, a time zone must be one the site knows, and a link must be http or https. Nothing is saved until the member has checked the form and published.
 
-3. **Connection** (members and admins): a person connects their own agent to their chapter. It reads what they can read, never contact details, and prepares posts, replies, events, "I'm going", pages, news and languages that wait in Waiting for me until the person sends them. A connection lasts seven days at most. An admin can mute a member who posts too much. [`agent-access.md`](agent-access.md) describes it in full.
+3. **Connection** (members and admins): a person connects their own agent to their chapter. It reads what they can read, never contact details, and prepares posts, replies, events, "I'm going", pages, news and languages that wait in Waiting for me until the person sends them. A connection lasts seven days at most. It can read events other chapters shared, but prepares replies and "I'm going" only for its own chapter's. An admin can mute a member who posts too much. [`agent-access.md`](agent-access.md) describes it in full.
 
 In all three, a person sends everything that other people see.
 
