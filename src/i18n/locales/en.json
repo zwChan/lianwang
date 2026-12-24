@@ -615,7 +615,7 @@
   "platform.remove_a_person_everywhere": "Remove a person everywhere",
   "platform.remove_everywhere": "Remove everywhere",
   "platform.remove_language": "Remove",
-  "platform.remove_this_field": "Remove this field",
+  "platform.remove_this_field": "Remove this field and what people typed in it",
   "platform.removed_from_chapters": "{0, plural, one {Removed {1} from {0} {chapter} and ended their sign-ins.} other {Removed {1} from {0} {chapters} and ended their sign-ins.}}",
   "platform.required": "Required",
   "platform.save_platform_settings": "Save platform settings",

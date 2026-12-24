@@ -691,3 +691,25 @@ test("J12 a tap is seen to be received, and a double tap posts once", async ({ b
   await expect(global.getByTestId("topic").filter({ hasText: "projector" })).not.toContainText("Pinned");
 });
 
+
+test("J13 a profile field removed and added again starts empty", async ({ browser }) => {
+  const admin = await signedIn(browser, "hq", IT);
+  await admin.goto(co("hq", "/platform"));
+  const form = admin.getByTestId("platform-settings");
+  const rows = form.getByTestId("profile-field-row");
+  await rows.filter({ has: admin.locator('input[value="Team"]') }).locator('select[name^="pf_ask_"]').selectOption("remove");
+  await form.getByRole("button").click();
+  await expect(admin.getByRole("status")).toHaveText("Platform settings saved.");
+  await expect(rows.filter({ has: admin.locator('input[value="Team"]') })).toHaveCount(0);
+  await rows.filter({ has: admin.locator('input[name^="pf_label_en_"][value=""]') }).first().locator('input[name^="pf_label_en_"]').fill("Team");
+  await form.getByRole("button").click();
+  await expect(admin.getByRole("status")).toHaveText("Platform settings saved.");
+  await expect(rows.filter({ has: admin.locator('input[value="Team"]') })).toHaveCount(1);
+
+  // Maya typed "Payments" under the first Team field. The new one does not show it; what she typed elsewhere stays.
+  await admin.goto(co("hq", "/directory?q=Maya"));
+  await admin.getByTestId("directory").getByRole("link", { name: "Maya Lindqvist" }).click();
+  await expect(admin.getByText("Head of Design")).toBeVisible();
+  await expect(admin.getByTestId("field-team")).toHaveCount(0);
+  await expect(admin.getByText("Payments")).toHaveCount(0);
+});

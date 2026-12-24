@@ -615,7 +615,7 @@
   "platform.remove_a_person_everywhere": "把一个人移出所有{chapter}",
   "platform.remove_everywhere": "全部移出",
   "platform.remove_language": "删除",
-  "platform.remove_this_field": "删除此项",
+  "platform.remove_this_field": "删除此项，以及大家在其中填写的内容",
   "platform.removed_from_chapters": "{0, plural, other {已把{1}移出 {0} 个{chapter}，并结束了此人的登录。}}",
   "platform.required": "必填",
   "platform.save_platform_settings": "保存平台设置",

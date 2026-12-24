@@ -130,6 +130,10 @@ export async function savePlatformSettingsAction(form: FormData) {
     await tx`update chapters set settings = settings || ${tx.json(settings as never)} where id = ${ctx.chapter.id}`;
     await audit(tx, { chapterId: ctx.chapter.id, actorId: admin.id, actorKind: "platform", action: "platform.settings_saved" });
   });
+  // A removed field takes what people typed in it along, so a field added later under the same name starts empty.
+  const kept = new Set(settings.profileFields.map((f) => f.id));
+  const gone = [...oldFields.keys()].filter((id) => !kept.has(id));
+  if (gone.length > 0) await db()`update persons set fields = fields - ${gone}::text[] where fields ?| ${gone}::text[]`;
   invalidateHosts();
   redirect(withQuery("/platform", { notice: translator(settings.language, settings.terms)("platform.platform_settings_saved") }));
 }
