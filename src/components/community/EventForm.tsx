@@ -35,8 +35,8 @@ export function EventForm({ action, event, canPublic, cancelHref, zone, draft, a
       <div><label className="label" htmlFor="luma_url">{tr("community.sign_up_link_optional")}</label><input id="luma_url" name="luma_url" type="url" className="input" defaultValue={event?.luma_url ?? draft?.luma_url ?? ""} placeholder="https://" /></div>
       <div>
         <label className="label" htmlFor="visibility">{tr("community.who_can_see_it")}</label>
-        <select id="visibility" name="visibility" className="select" defaultValue={visibility === "public" && !canPublic ? "network" : visibility}>
-          {canPublic && <option value="public">{tr("community.public_anyone_including_the_public_site")}</option>}
+        <select id="visibility" name="visibility" className="select" defaultValue={visibility}>
+          {(canPublic || visibility === "public") && <option value="public">{tr("community.public_anyone_including_the_public_site")}</option>}
           <option value="network">{tr("community.all_chapters_members_everywhere_can_see_it")}</option>
           <option value="members">{tr("community.this_chapter_only")}</option>
         </select>

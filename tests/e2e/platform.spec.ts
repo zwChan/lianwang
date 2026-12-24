@@ -755,6 +755,20 @@ test("any member can organise an event, change it and cancel it", async ({ brows
   await medGlobal.goto(site("global", "/community/s/events"));
   await expect(medGlobal.getByTestId("event").filter({ hasText: "Mission Peak" })).toContainText("示例大学湾区校友会");
 
+  // An admin puts it on the public site. The organiser changing a detail afterwards leaves it there.
+  await admin.goto(site("bay", new URL(zhang.url()).pathname));
+  await admin.getByTestId("event-manage").getByRole("link", { name: "修改活动" }).click();
+  await admin.getByTestId("event-form").getByLabel("谁能看到").selectOption("public");
+  await admin.getByRole("button", { name: "保存" }).click();
+  await expect(admin.getByTestId("event").getByText("公开")).toBeVisible();
+  await zhang.reload();
+  await zhang.getByTestId("event-manage").getByRole("link", { name: "修改活动" }).click();
+  await expect(zhang.getByTestId("event-form").getByLabel("谁能看到")).toHaveValue("public");
+  await zhang.getByTestId("event-form").getByLabel("地点").fill("Mission Peak 停车场");
+  await zhang.getByRole("button", { name: "保存" }).click();
+  await expect(zhang.getByTestId("event")).toContainText("Mission Peak 停车场");
+  await expect(zhang.getByTestId("event").getByText("公开")).toBeVisible();
+
   await zhang.getByTestId("event-manage").getByRole("button", { name: "取消活动" }).click();
   await zhang.getByTestId("event-manage").getByRole("button", { name: "确认取消活动" }).click();
   await expect(zhang.getByRole("status")).toHaveText("活动已取消。");
