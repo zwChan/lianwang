@@ -100,6 +100,6 @@ switch that project to the pay-as-you-go plan.
 
 ## A chapter leaves
 
-A chapter admin downloads the export at `/admin` (pages, news, events, members). On written
-request, delete the chapter row; everything it owns is removed with it:
+A chapter admin downloads the export at `/admin` (the site, the community and the members; pictures are listed by address and stay in storage). On written
+request, delete the chapter row; every row it owns is removed with it (its uploaded files stay in storage until removed by hand, and people keep their accounts):
 `delete from chapters where slug = '<slug>'`.

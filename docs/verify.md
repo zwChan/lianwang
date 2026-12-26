@@ -27,7 +27,7 @@ ordinary forms. `tests/e2e/platform.spec.ts` does the same for the made-up alumn
 
 With `VERIFY_SHOTS` set, each journey saves a picture of the result it is meant to show, named
 after the journey (`J3-removed-everywhere.png`). Keep the latest run only, in
-`docs/evidence/<part>/`, and link it from the design page with the date and the commit. Look at
+`docs/evidence/<part>/`, and link it from the design page with the date and the commit; remove it when the part it shows is folded into the design. Look at
 the pictures; a passing run is not the evidence.
 
 ## Clean up
