@@ -332,6 +332,7 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 | `Intl` for time zones and their names | Built into Node | A time zone package |
 | `intl-messageformat` for interface text | The standard format with its standard parser, which translators and assistants already know | Our own format |
 | Added languages in one table, cached like site addresses | An admin adds one without a release | Files only |
+| The sample sites and the main browser tests stay in Chinese, the company tests in English (28 December 2026) | Both built-in languages are then tested in a real browser on every change | Rewriting all sample content in English, which would leave Chinese untested |
 | An agent prepares a language and the admin adds it | One rule for everything an agent does | Letting an agent save a language itself |
 
 ### Gaps
@@ -352,9 +353,8 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 - What the site says to an agent is written in English in the code.
 - A space cannot be deleted from the screen.
 - Expired sessions are not cleaned up.
-- The English text has not been reviewed by a second reader. Some counts have no plural form (`community.going`, `community.posts`, the minutes, hours and days ago), and a few pairs of entries read the same with nothing to tell them apart (`common.admin`, `common.admin_2`).
+- The English text has not been reviewed by a second reader. A few pairs of entries read the same with nothing to tell them apart (`common.admin`, `common.admin_2`).
 - A word placeholder such as `{chapter}` carries no gender, so a sentence built around it is right only while the installation's word has the gender the translator assumed.
 - The full list of time zones (about 400) has not been checked on a phone.
-- The sample content (`db/seed.ts`, `demo/build.ts`) and the main browser tests (`tests/e2e/platform.spec.ts`) are still written in Chinese.
 - The column that holds an event's sign-up link is still called `luma_url`. Nobody sees the name; renaming it is a database change kept for a later release.
 - A chapter that never chose a time zone uses the network home's for its dates, and Pacific time (`DEFAULT_TIME_ZONE`) when that has none or for a new event's default. Every chapter made in the console has one.
