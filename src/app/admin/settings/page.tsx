@@ -38,6 +38,12 @@ export default async function AdminSettings({ searchParams }: { searchParams: Pr
         </div>
         <div><label className="label" htmlFor="contactEmail">{tr("admin.contact_email_shown_in_the_footer")}</label><input id="contactEmail" name="contactEmail" type="email" className="input" defaultValue={s.contactEmail ?? ""} /></div>
         <div><label className="label" htmlFor="footerText">{tr("admin.footer_text")}</label><input id="footerText" name="footerText" className="input" defaultValue={s.footerText ?? ""} maxLength={200} /></div>
+        {chapter.kind === "chapter" && (
+          <div>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="weeklyEmail" defaultChecked={s.weeklyEmail === true} />{tr("admin.send_a_weekly_email")}</label>
+            <p className="muted text-xs mt-1">{tr("admin.the_weekly_email_lists_new_posts")}</p>
+          </div>
+        )}
         <div><button className="btn" type="submit" data-testid="save-settings">{tr("common.save")}</button></div>
       </form>
 

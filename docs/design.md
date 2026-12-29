@@ -147,6 +147,7 @@ another chapter also sees up to three upcoming events this chapter shared.
 | Members | The member list, searchable by name, tag and the installation's short text fields, in this chapter or all. It shows up to 300 people; a search narrows it. | All chapters' members |
 
 - **Posts**: Markdown and up to nine photos, one level of replies. A post can be photos alone, with no text. Authors edit their own text and photos and delete their own; admins pin and delete. The author gets an email for each reply by someone else, as does an event's organiser, and can switch that off. A person can send 10 posts and 60 replies an hour. An admin can mute a member, who can then read and say they are going, but not post, reply, forward or organise events, in the chapter or through the global community.
+- **Weekly email**: off unless a chapter's admin switches it on in settings. Once a week it sends each member the chapter's new posts (the five newest, and a count of the rest), the events added that week and the events in the next 14 days, as plain text with links, in the chapter's language. A week with no new post and no new event sends nothing. It holds only the chapter's own content, never another chapter's. A member switches it off in their profile, and every email says how. It is sent only where the installation runs the weekly job (see the runbook).
 - **Interest groups**: a group is its introduction post, created by any member. There is no group membership. A forum post can name one group, chosen in the post box or by posting from the group's page; it stays an ordinary forum post, shows the group as a link, and is listed on the group's page. Whoever started the group, and the chapter's admins, can change its name, introduction and pictures from Group settings (an admin's change is logged), can change who sees it in either direction, and can end it: its posts stay and it takes no new ones. In the global community a shared group lists its shared posts; members of other chapters reply but do not post into it.
 - **Events**: name, time and time zone, place, a one-line summary, details, who can see it, optional picture and optional sign-up link. An organiser who is not an admin can change a public event without taking it off the public site. Members say they are going and reply. Registration itself stays wherever that link leads.
 - **Phones first**: most visits come from a link tapped in a chat app. On a phone the header is one line plus a menu row that scrolls sideways, the community's main places (feed, forum, groups, events, me) sit in a bar fixed at the bottom, and a row of chips holds every place. There is no separate app. On a wide screen the page grows to 1,536 px, with the reading column capped so lines stay readable.
@@ -331,12 +332,14 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 | Installation settings on the network home's `settings` | Language and wording already live there | A settings table |
 | `Intl` for time zones and their names | Built into Node | A time zone package |
 | `intl-messageformat` for interface text | The standard format with its standard parser, which translators and assistants already know | Our own format |
+| The weekly email is started from outside, by a scheduled job calling `/api/weekly` with no password (28 December 2026) | The app has no clock of its own, and the call can only send what is already due: a chapter is claimed in the database first, at most once in six days | A secret for the job to hold, and a scheduler service |
 | Added languages in one table, cached like site addresses | An admin adds one without a release | Files only |
 | The sample sites and the main browser tests stay in Chinese, the company tests in English (28 December 2026) | Both built-in languages are then tested in a real browser on every change | Rewriting all sample content in English, which would leave Chinese untested |
 | An agent prepares a language and the admin adds it | One rule for everything an agent does | Letting an agent save a language itself |
 
 ### Gaps
 
+- The weekly email has a link to switch it off but not the one-click unsubscribe header some mail services ask of bulk senders, and the switch is per person, not per chapter.
 
 - Not yet tried inside WeChat's own browser: joining, opening a shared link, staying signed in.
 - Sending through Resend and storing files in Google Cloud Storage have no automated tests; the local drivers are what the tests use.

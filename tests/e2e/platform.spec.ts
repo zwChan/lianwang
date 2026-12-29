@@ -2,7 +2,7 @@
 // editing, the invitation and joining flow, a second membership,
 // the directory, and the platform console.
 import { expect, test, type Page } from "@playwright/test";
-import { PORT, lastMail, mark, signedIn, site, verifyEmail } from "./helpers";
+import { PORT, lastMail, mark, outbox, signedIn, site, verifyEmail } from "./helpers";
 
 const ADMIN = "admin@example.org"; // platform admin and an admin of 示例大学湾区校友会
 const MED_ADMIN = "med-admin@example.org"; // an admin of 示例大学医学院湾区校友会
@@ -1709,4 +1709,38 @@ test("a removed member comes back only when an admin invites their address", asy
   await zhang.getByRole("button", { name: "确认加入" }).click();
   await expect(zhang).toHaveURL(/\/community\/s\/hello/);
   await expect(zhang.getByRole("navigation", { name: "社区导航" })).toBeVisible();
+});
+
+test("the weekly email: an admin switches it on, members get the week's posts once, and anyone can opt out", async ({ browser, request }) => {
+  const weekly = async () => (await (await request.post(site("bay", "/api/weekly"))).json()) as { sent: number };
+  const admin = await signedIn(browser, "bay", ADMIN);
+  expect(await weekly()).toEqual({ sent: 0 });
+
+  await admin.goto(site("bay", "/admin/settings"));
+  await admin.getByLabel(/每周给校友发一封邮件/).check();
+  await admin.getByTestId("save-settings").click();
+  await expect(admin.getByRole("status")).toBeVisible();
+  await expect(admin.getByLabel(/每周给校友发一封邮件/)).toBeChecked();
+
+  let skip = mark();
+  expect(await weekly()).toEqual({ sent: 1 });
+  const mail = lastMail(ADMIN, skip)!;
+  expect(mail.subject).toBe("示例大学湾区校友会本周动态");
+  expect(mail.text).toContain("新帖子");
+  expect(mail.text).toContain(site("bay", "/community/t/"));
+  expect(mail.text).toContain(site("bay", "/me"));
+  // Only this chapter's email: the other chapter did not switch it on.
+  expect(new Set(outbox().slice(skip).map((m) => m.subject))).toEqual(new Set([mail.subject]));
+
+  skip = mark();
+  expect(await weekly()).toEqual({ sent: 0 });
+  expect(mark()).toBe(skip);
+
+  await admin.goto(site("bay", "/me"));
+  const wanted = admin.getByLabel(/每周新内容邮件/);
+  await expect(wanted).toBeChecked();
+  await wanted.uncheck();
+  await admin.locator("form", { has: wanted }).getByRole("button", { name: "保存" }).click();
+  await expect(admin.getByRole("status")).toBeVisible();
+  await expect(admin.getByLabel(/每周新内容邮件/)).not.toBeChecked();
 });

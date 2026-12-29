@@ -129,6 +129,9 @@ docs/            design.md (how it works, what was decided and what is missing; 
   prepare. It must never send, publish or delete: a prepared item becomes real only when its
   person submits the ordinary form, through the existing action. Never return an email address
   or other contact detail from it, and never let a connection outlive seven days.
+- The weekly email (`src/lib/weekly.ts`, `/api/weekly`) is off unless a chapter's admin switches it on, holds only that
+  chapter's own content, and sends nothing in a week with nothing new. The endpoint has no password, so it must
+  only ever send what is already due.
 - A chapter has two roles, member and admin. Nobody owns a chapter: admins are equals, any admin
   can make or unmake another, and nobody changes their own role (so a chapter always keeps one).
 - Members can do everything in their own community, including organising events. Keep admin-only

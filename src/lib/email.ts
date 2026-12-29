@@ -25,3 +25,20 @@ export async function sendEmail(msg: Email): Promise<void> {
   }
   throw new Error(`unknown EMAIL_DRIVER: ${driver}`);
 }
+
+/** Sends the same kind of message to many people, each as their own email. */
+export async function sendEmails(msgs: Email[]): Promise<void> {
+  if ((process.env.EMAIL_DRIVER ?? "dev") !== "resend") {
+    for (const msg of msgs) await sendEmail(msg);
+    return;
+  }
+  // Resend takes up to 100 messages in one request.
+  for (let i = 0; i < msgs.length; i += 100) {
+    const res = await fetch("https://api.resend.com/emails/batch", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+      body: JSON.stringify(msgs.slice(i, i + 100).map((m) => ({ from: process.env.EMAIL_FROM, to: m.to, subject: m.subject, text: m.text }))),
+    });
+    if (!res.ok) throw new Error(`email send failed: ${res.status} ${await res.text()}`);
+  }
+}

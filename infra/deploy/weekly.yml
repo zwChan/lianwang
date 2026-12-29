@@ -1,0 +1,20 @@
+# Asks the installation to send the weekly emails that are due: one to the members of each
+# chapter whose admin switched it on, and none in a week with nothing new.
+#
+# This file does not run here. Copy it to .github/workflows/ in the same PRIVATE
+# repository as release.yml. Leave it out and no weekly email is ever sent.
+name: weekly-email
+
+on:
+  schedule:
+    - cron: "0 16 * * 0" # Sundays 16:00 UTC. Choose an hour when your members are awake.
+  workflow_dispatch:
+
+jobs:
+  weekly:
+    if: vars.PRODUCTION_SITES != ''
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          SITES: ${{ vars.PRODUCTION_SITES }}
+        run: curl --fail --silent --show-error --max-time 300 -X POST "${SITES%% *}/api/weekly"

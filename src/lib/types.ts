@@ -15,6 +15,8 @@ export type ChapterSettings = {
   profileFields?: unknown;
   /** Network home only: the forum labels this installation defined (src/lib/spaces.ts). */
   forumLabels?: unknown;
+  /** Send members the weekly email of what is new (src/lib/weekly.ts). Off unless an admin switches it on. */
+  weeklyEmail?: boolean;
   /** The network home's introduction paragraph. */
   intro?: string;
 };
@@ -38,6 +40,7 @@ export type Person = {
   name: string;
   fields: Record<string, string>;
   notify_replies: boolean;
+  notify_weekly: boolean;
   /** Chapters this person turned off in the global community. Empty means all are shown. */
   hidden_chapters: string[];
   tags: string[];

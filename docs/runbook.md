@@ -4,7 +4,7 @@ What an engineer does by hand to run an installation.
 
 Nothing is deployed from the public code repository. Each installation has a small private
 repository of its own that holds two jobs, copied from [`infra/deploy/`](../infra/deploy), and
-their settings: `release.yml` (started by hand) and `backup.yml` (nightly). This keeps an
+their settings: `release.yml` (started by hand), `backup.yml` (nightly) and, if wanted, `weekly.yml` (the weekly email). This keeps an
 organisation's settings and secrets away from the shared code.
 
 ## First-time setup
@@ -53,6 +53,15 @@ organisation's settings and secrets away from the shared code.
      ```
 
    `db/seed.ts` is for development only. It loads a made-up university.
+
+## The weekly email
+
+Copy `infra/deploy/weekly.yml` into the deployment repository to allow it; without that job no weekly
+email is ever sent. It calls `/api/weekly` on the first address in `PRODUCTION_SITES` once a week, and the
+installation emails the members of each chapter whose admin switched the weekly email on and which has
+something new. Each member is one email, so count them against your email plan first: Resend's free
+plan sends 100 emails a day and 3,000 a month, and a chapter larger than what is left of the day's
+allowance fails part-way.
 
 ## Running it privately
 

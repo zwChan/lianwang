@@ -263,6 +263,7 @@ export async function saveSettingsAction(form: FormData) {
     timezone: timeZoneOr(form.get("timezone")),
     footerText: str(form, "footerText", 200),
     language,
+    weeklyEmail: form.get("weeklyEmail") === "on",
   };
   const before = await getSiteLanguage();
   await asAdmin("content.edit", async (tx, c) => {

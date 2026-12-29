@@ -1,5 +1,5 @@
 import { getTr } from "@/i18n/server";
-// The one notification the platform sends: an email to the author of a post (or
+// A notification the platform sends as things happen (the other email is the weekly one, weekly.ts): an email to the author of a post (or
 // the organiser of an event) when someone else replies. Members can switch it
 // off in their profile. A failure here never blocks the reply itself.
 import { withContext } from "./db";
