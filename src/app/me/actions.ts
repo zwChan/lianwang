@@ -19,7 +19,7 @@ export async function updateProfileAction(form: FormData) {
   const defs = await getProfileFields();
   const p = profileFromForm(form, defs);
   if (profileIncomplete(p, defs)) redirect(withQuery("/me", { error: tr("common.fill_in_every_required_field") }));
-  await db()`update persons set name = ${p.name}, fields = ${db().json(p.fields)}, notify_replies = ${form.get("notify_replies") === "on"}, tags = ${p.tags}, intro_md = ${p.intro_md}, updated_at = now()
+  await db()`update persons set name = ${p.name}, fields = ${db().json(p.fields)}, notify_replies = ${form.get("notify_replies") === "on"}, notify_weekly = ${form.get("notify_weekly") === "on"}, tags = ${p.tags}, intro_md = ${p.intro_md}, updated_at = now()
              where id = ${person.id}`;
   redirect(withQuery("/me", { notice: tr("me.profile_saved") }));
 }
