@@ -332,8 +332,8 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 | Installation settings on the network home's `settings` | Language and wording already live there | A settings table |
 | `Intl` for time zones and their names | Built into Node | A time zone package |
 | `intl-messageformat` for interface text | The standard format with its standard parser, which translators and assistants already know | Our own format |
-| Added languages in one table, cached like site addresses | An admin adds one without a release | Files only |
 | The weekly email is started from outside, by a scheduled job calling `/api/weekly` with no password (28 December 2026) | The app has no clock of its own, and the call can only send what is already due: a chapter is claimed in the database first, at most once in six days | A secret for the job to hold, and a scheduler service |
+| Added languages in one table, cached like site addresses | An admin adds one without a release | Files only |
 | An agent prepares a language and the admin adds it | One rule for everything an agent does | Letting an agent save a language itself |
 
 ### Gaps
