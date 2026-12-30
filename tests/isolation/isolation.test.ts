@@ -199,11 +199,11 @@ describe("memberships and the directory", () => {
 });
 
 describe("agent connections", () => {
-  it("cannot be made, or renewed, to last longer than seven days", async () => {
+  it("cannot be made, or renewed, to last longer than thirty days", async () => {
     const row = (days: number) => ({ chapter_id: bay, person_id: person, name: "x", key_hash: `cap-${days}-${Math.random()}`, expires_at: new Date(Date.now() + days * 86400000) });
-    await owner`insert into agent_connections ${owner(row(7))}`;
-    await expect(owner`insert into agent_connections ${owner(row(8))}`).rejects.toThrow(/check constraint/);
-    await expect(owner`update agent_connections set expires_at = now() + interval '30 days' where chapter_id = ${bay}`).rejects.toThrow(/check constraint/);
+    await owner`insert into agent_connections ${owner(row(30))}`;
+    await expect(owner`insert into agent_connections ${owner(row(31))}`).rejects.toThrow(/check constraint/);
+    await expect(owner`update agent_connections set expires_at = now() + interval '60 days' where chapter_id = ${bay}`).rejects.toThrow(/check constraint/);
   });
 
   it("cannot pass the limit by renewing ones that ran out", async () => {

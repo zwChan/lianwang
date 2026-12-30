@@ -1534,10 +1534,10 @@ async function ask(p: Page, url: string, init?: { method?: string; body?: unknow
   }, [url, init] as const);
 }
 
-async function connect(p: Page, where: string, name: string, canPrepare: boolean): Promise<string> {
+async function connect(p: Page, where: string, name: string, mode: "read" | "prepare" | "act"): Promise<string> {
   await p.goto(site(where, "/me/agents"));
   await p.getByLabel("给这个连接起个名字").fill(name);
-  if (canPrepare) await p.getByLabel("也允许它替我准备帖子、回复和活动（都要我确认后才会发出）").check();
+  await p.locator(`input[name=mode][value=${mode}]`).check();
   await p.getByRole("button", { name: "新建连接" }).click();
   const link = await p.getByTestId("agent-link").locator("code").innerText();
   expect(link).toMatch(new RegExp(`^http://${where}\\.lianwang\\.localhost:\\d+/agent/[A-Za-z0-9_-]{20,}$`));
@@ -1546,7 +1546,7 @@ async function connect(p: Page, where: string, name: string, canPrepare: boolean
 
 test("a member connects their own agent: it reads what they can read, efficiently, and nothing private", async ({ browser }) => {
   const member = await signedIn(browser, "bay", MED_ADMIN); // an ordinary member of 湾区
-  const link = await connect(member, "bay", "我的早间助手", true);
+  const link = await connect(member, "bay", "我的早间助手", "prepare");
   await expect(member.getByTestId("agent-connections")).toContainText("我的早间助手");
   await expect(member.getByTestId("agent-connections")).toContainText("可以读，也可以准备");
 
@@ -1584,7 +1584,7 @@ test("a member connects their own agent: it reads what they can read, efficientl
 
 test("an agent prepares; its person reviews in the ordinary form and sends", async ({ browser }) => {
   const member = await signedIn(browser, "bay", MED_ADMIN);
-  const link = await connect(member, "bay", "发帖助手", true);
+  const link = await connect(member, "bay", "发帖助手", "prepare");
 
   const made = await ask(member, `${link}/prepare`, { method: "POST", body: { kind: "post", title: "周六谁一起爬山", text: "打算去 Mission Peak，早上八点出发。" } });
   expect(made.status).toBe(201);
@@ -1632,13 +1632,13 @@ test("an agent prepares; its person reviews in the ordinary form and sends", asy
   expect(bad.status).toBe(400);
   expect(JSON.parse(bad.text).error).toContain("do not guess");
   // A read-only connection cannot prepare at all.
-  const readOnly = await connect(member, "bay", "只读助手", false);
+  const readOnly = await connect(member, "bay", "只读助手", "read");
   expect((await ask(member, `${readOnly}/prepare`, { method: "POST", body: { kind: "post", title: "x", text: "y" } })).status).toBe(403);
 });
 
 test("an admin mutes a member: neither they nor their agent can post until it is lifted", async ({ browser }) => {
   const member = await signedIn(browser, "bay", MED_ADMIN);
-  const link = await connect(member, "bay", "话多的助手", true);
+  const link = await connect(member, "bay", "话多的助手", "prepare");
   const admin = await signedIn(browser, "bay", ADMIN);
   await admin.goto(site("bay", "/admin/members"));
   const row = admin.getByTestId("members").getByRole("row").filter({ has: admin.getByRole("link", { name: "医学院管理员", exact: true }) });
@@ -1650,6 +1650,12 @@ test("an admin mutes a member: neither they nor their agent can post until it is
   expect(refused.status).toBe(403);
   expect(JSON.parse(refused.text).error).toContain("muted");
   expect((await ask(member, `${link}/events`)).status).toBe(200); // reading still works
+  // An agent that may act is stopped the same way, and can still say its person is going.
+  const acts = await connect(member, "bay", "直接做的助手", "act");
+  const stopped = await ask(member, `${acts}/act`, { method: "POST", body: { do: "post", title: "又一个帖子", text: "……" } });
+  expect(stopped.status).toBe(403);
+  const coming = (JSON.parse((await ask(member, `${acts}/events`)).text) as { id: string; url: string | null }[]).find((e) => e.url)!;
+  expect((await ask(member, `${acts}/act`, { method: "POST", body: { do: "going", event_id: coming.id } })).status).toBe(201);
 
   // The member themselves is told why.
   await member.goto(site("bay", "/community"));
@@ -1667,7 +1673,7 @@ test("an admin mutes a member: neither they nor their agent can post until it is
 
 test("an admin's agent drafts a page; the admin previews and publishes it; an ended connection is refused", async ({ browser, page }) => {
   const admin = await signedIn(browser, "bay", ADMIN);
-  const link = await connect(admin, "bay", "建站助手", true);
+  const link = await connect(admin, "bay", "建站助手", "prepare");
 
   // What it needs to write a page that fits the site.
   const about = JSON.parse((await ask(admin, `${link}/site`)).text) as { name: string; base_styles: string; page_rules: string; pictures: { name: string }[] };
@@ -1774,4 +1780,86 @@ test("the weekly email: an admin switches it on, members get the week's posts on
   await admin.locator("form", { has: wanted }).getByRole("button", { name: "保存" }).click();
   await expect(admin.getByRole("status")).toBeVisible();
   await expect(admin.getByLabel(/每周新内容邮件/)).not.toBeChecked();
+});
+
+test("an agent that may act posts with a picture, replies, organises, attends and deletes one post of its person's; other modes cannot", async ({ browser }) => {
+  const admin = await signedIn(browser, "bay", ADMIN);
+  await admin.goto(site("bay", "/me/agents"));
+  await expect(admin.locator("input[name=mode]")).toHaveCount(3);
+  await expect(admin.locator("input[name=mode][value=prepare]")).toBeChecked();
+  await expect(admin.getByText("网站无法确认它是否先问过你")).toBeVisible();
+  const link = await connect(admin, "bay", "代办助手", "act");
+  await expect(admin.getByTestId("agent-how")).toContainText("Claude、ChatGPT 或 Gemini");
+  await expect(admin.getByTestId("agent-how")).toContainText(`${link}/calendar.ics`);
+  await expect(admin.getByTestId("agent-connections").getByRole("listitem").filter({ hasText: "代办助手" })).toContainText("可以读，也可以直接做");
+
+  type Answer = { status: number; done?: string; id?: string; url?: string; error?: string };
+  const act = async (body: Record<string, unknown>, via = link): Promise<Answer> => {
+    const res = await ask(admin, `${via}/act`, { method: "POST", body });
+    return { status: res.status, ...(JSON.parse(res.text) as object) };
+  };
+  expect((await ask(admin, link)).text).toContain("wait for their yes");
+
+  // A picture: the image itself, stored like an upload. An address on a private network is refused.
+  const picture = await admin.evaluate(async ([to, image]) => {
+    const res = await fetch(to, { method: "POST", headers: { "Content-Type": "image/png" }, body: Uint8Array.from(atob(image), (c) => c.charCodeAt(0)) });
+    return { status: res.status, ...((await res.json()) as { url?: string }) };
+  }, [`${link}/picture`, PNG.toString("base64")] as const);
+  expect(picture.status).toBe(201);
+  expect(picture.url).toMatch(/\/files\/[0-9a-f-]{36}\.png$/);
+  for (const url of ["https://127.0.0.1/a.png", "https://localhost/a.png", "http://example.org/a.png"]) {
+    expect((await ask(admin, `${link}/picture`, { method: "POST", body: { url } })).status).toBe(400);
+  }
+
+  const posted = await act({ do: "post", title: "助手代发：周日骑行", text: "周日早上骑行，有人一起吗？", pictures: [picture.url] });
+  expect(posted).toMatchObject({ status: 201, done: "posted" });
+  expect((await act({ do: "reply", post_id: posted.id, text: "我带打气筒。" })).status).toBe(201);
+  const organised = await act({ do: "event", title: "助手代办：周日骑行", start: "2027-06-06T09:00", location: "Coyote Creek 步道" });
+  expect(organised).toMatchObject({ status: 201, done: "organised" });
+  expect((await act({ do: "not_going", event_id: organised.id })).status).toBe(201);
+
+  // Another member sees all of it, as written by the person.
+  const other = await signedIn(browser, "bay", MED_ADMIN);
+  await other.goto(posted.url!);
+  await expect(other.getByRole("heading", { name: "助手代发：周日骑行" })).toBeVisible();
+  await expect(other.getByText("我带打气筒。")).toBeVisible();
+  await expect(other.getByRole("img", { name: "帖子照片" })).toHaveJSProperty("naturalWidth", 1);
+  await other.goto(organised.url!);
+  await expect(other.getByRole("heading", { name: "助手代办：周日骑行" })).toBeVisible();
+  await expect(other.getByTestId("going-list").getByText("平台管理员")).toHaveCount(0);
+  expect((await act({ do: "going", event_id: organised.id })).status).toBe(201);
+  await other.reload();
+  await expect(other.getByTestId("going-list").getByText("平台管理员")).toHaveCount(1);
+
+  // The chapter's log tells an admin the assistant did it.
+  await admin.goto(site("bay", "/admin"));
+  await expect(admin.getByRole("row").filter({ hasText: "agent.did.posted" })).toContainText("助手代发：周日骑行");
+
+  // Deleting: one own item by its id. Never someone else's, never an event, never several.
+  const theirs = (JSON.parse((await ask(admin, `${link}/posts`)).text) as { id: string; author: string }[]).find((p) => p.author !== "平台管理员")!;
+  expect((await act({ do: "delete_post", id: theirs.id })).status).toBe(400);
+  expect((await act({ do: "delete_post", id: organised.id })).status).toBe(400);
+  expect((await act({ do: "delete_post", ids: [posted.id] })).status).toBe(400);
+  const mine = await act({ do: "post", title: "助手发错了", text: "这条要删掉。" });
+  expect((await act({ do: "delete_post", id: mine.id })).status).toBe(201);
+  expect((await other.goto(mine.url!))?.status()).toBe(404);
+  await other.goto(site("bay", "/community"));
+  await expect(other.getByText("助手发错了")).toHaveCount(0);
+  await expect(other.getByText("助手代发：周日骑行")).toBeVisible();
+
+  // A connection that prepares, or only reads, cannot act; the answer says which it is.
+  const prepares = await connect(admin, "bay", "只准备的助手", "prepare");
+  const refused = await act({ do: "post", title: "x", text: "y" }, prepares);
+  expect(refused.status).toBe(403);
+  expect(refused.error).toContain("/prepare");
+  expect((await ask(admin, `${prepares}/prepare`, { method: "POST", body: { kind: "going", event_id: organised.id } })).status).toBe(201);
+
+  // The same address answers as a connector: each acting tool says it writes, so an assistant asks first.
+  const rpc = async (method: string, params: unknown) => JSON.parse((await ask(admin, link, { method: "POST", body: { jsonrpc: "2.0", id: 1, method, params } })).text);
+  const tools = (await rpc("tools/list", {})).result.tools as { name: string; annotations: { readOnlyHint: boolean; destructiveHint?: boolean } }[];
+  expect(tools.find((t) => t.name === "list_events")!.annotations.readOnlyHint).toBe(true);
+  expect(tools.find((t) => t.name === "post")!.annotations.readOnlyHint).toBe(false);
+  expect(tools.find((t) => t.name === "delete_post")!.annotations.destructiveHint).toBe(true);
+  const said = await rpc("tools/call", { name: "attend", arguments: { event_id: organised.id, going: false } });
+  expect(said.result.content[0].text).toContain("not_going");
 });

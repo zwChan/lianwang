@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import { act } from "@/lib/agent-act";
+import { pictureFrom, storePicture } from "@/lib/agent-picture";
 import { agentFromKey, AgentError, calendar, prepare, readEvents, readLanguage, readNews, readPage, readPages, readPost, readPosts, readSite, readWaiting } from "@/lib/agent";
 
 export const dynamic = "force-dynamic";
@@ -46,14 +48,22 @@ export async function POST(req: Request, { params }: Ctx) {
   try {
     const { key, path } = await params;
     const agent = await agentFromKey(key);
-    if (path.join("/") !== "prepare") throw new AgentError(404, `Only ${agent.base}/prepare accepts POST.`);
+    const what = path.join("/");
+    if (what === "picture") {
+      // The image itself as the body, or {"url": "https://..."} for the site to fetch.
+      const given = req.headers.get("content-type")?.includes("json") ? ((await req.json().catch(() => ({}))) as { url?: unknown }).url : new Uint8Array(await req.arrayBuffer());
+      const url = given instanceof Uint8Array ? await storePicture(agent, given) : await pictureFrom(agent, given);
+      if (!url) throw new AgentError(400, "Send the image as the body, or JSON {\"url\": \"https://...\"}.");
+      return Response.json({ url: `${agent.origin}${url}` }, { status: 201 });
+    }
+    if (what !== "prepare" && what !== "act") throw new AgentError(404, `Only ${agent.base}/prepare, /act and /picture accept POST.`);
     let body: unknown;
     try {
       body = await req.json();
     } catch {
       throw new AgentError(400, "Send a JSON object with Content-Type: application/json.");
     }
-    return Response.json(await prepare(agent, body), { status: 201 });
+    return Response.json(what === "act" ? await act(agent, body) : await prepare(agent, body), { status: 201 });
   } catch (e) {
     return fail(e);
   }

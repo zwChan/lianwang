@@ -13,8 +13,8 @@ Built for volunteer-run organisations: almost no running cost and nothing to mai
 - **A global community**: posts and events members chose to share with every chapter, with replies,
   forwarding into your own chapter, and announcements.
 - **Made for people who use AI assistants**: admins write pages and news with their own assistant,
-  and any member can connect their own agent to keep up with events and prepare posts. The agent
-  never sends anything by itself, and the product contains no AI model. See [`docs/agent-access.md`](docs/agent-access.md).
+  and any member can connect their own agent to keep up with events and to post, reply and sign up for them. The
+  member chooses whether the agent only reads, prepares things for them to send, or acts after asking them. The product contains no AI model. See [`docs/agent-access.md`](docs/agent-access.md).
 - **Joining by invitation**: personal links, group links for a whole chat group, email batches, and
   applications from members of other chapters.
 - **Isolation enforced by the database**: one chapter cannot read another's rows. Sharing goes

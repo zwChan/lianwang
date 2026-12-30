@@ -9,7 +9,7 @@ import { audit } from "@/lib/audit";
 import { withQuery } from "@/lib/guard";
 import { profileFromForm, profileIncomplete } from "@/lib/profile";
 import { getProfileFields } from "@/lib/language";
-import { CONNECTION_DAYS, MAX_CONNECTIONS, createConnection, renewConnection } from "@/lib/agent";
+import { CONNECTION_DAYS, MAX_CONNECTIONS, createConnection, modeOr, renewConnection } from "@/lib/agent";
 
 export async function updateProfileAction(form: FormData) {
   const tr = await getTr();
@@ -63,15 +63,15 @@ export async function createAgentConnectionAction(form: FormData) {
     const [{ n }] = await tx<{ n: number }[]>`
       select count(*)::int as n from agent_connections where chapter_id = ${ctx.chapter.id} and person_id = ${person.id} and revoked_at is null and expires_at > now()`;
     if (n >= MAX_CONNECTIONS) return null;
-    const made = await createConnection(tx, { chapterId: ctx.chapter.id, personId: person.id, name, canPrepare: form.get("can_prepare") === "on" });
-    await audit(tx, { chapterId: ctx.chapter.id, actorId: person.id, actorKind: "member", action: "agent.connected", target: name });
+    const made = await createConnection(tx, { chapterId: ctx.chapter.id, personId: person.id, name, mode: modeOr(form.get("mode")) });
+    await audit(tx, { chapterId: ctx.chapter.id, actorId: person.id, actorKind: "member", action: "agent.connected", target: name, detail: { mode: modeOr(form.get("mode")) } });
     return made;
   });
   if (!key) redirect(withQuery("/me/agents", { error: tr("me.you_can_keep_at_most_connections_at", [MAX_CONNECTIONS]) }));
   redirect(withQuery("/me/agents", { key }));
 }
 
-/** Gives a connection another seven days, counted from now. It can never run longer than that. */
+/** Gives a connection another thirty days, counted from now. It can never run longer than that. */
 export async function renewAgentConnectionAction(form: FormData) {
   const tr = await getTr();
   const ctx = await getContext();

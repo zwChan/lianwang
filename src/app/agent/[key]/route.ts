@@ -3,8 +3,14 @@ import { agentFromKey, AgentError, describe } from "@/lib/agent";
 
 export const dynamic = "force-dynamic";
 
+// One address serves every kind of assistant: read it and it explains itself; speak the Model
+// Context Protocol to it and it answers as a connector.
+export { POST } from "./mcp/route";
+
 /** The connection address itself: instructions written for the agent that was handed it. */
-export async function GET(_req: Request, { params }: { params: Promise<{ key: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ key: string }> }) {
+  // A connector asking to keep a stream open is told there is none, and carries on with plain requests.
+  if (req.headers.get("accept")?.trim() === "text/event-stream") return new Response(null, { status: 405, headers: { Allow: "POST" } });
   try {
     const agent = await agentFromKey((await params).key);
     const sections = await withContext({ chapterId: agent.chapter.id, personId: agent.person.id }, (tx) =>

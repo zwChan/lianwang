@@ -23,10 +23,10 @@ of everything else.
 **Built by agents, used with agents, for people.**
 
 - Coding agents write the changes; a person reviews and merges every one.
-- Members and admins bring their own assistant to read, draft and prepare. The product has no
+- Members and admins bring their own assistant to read, draft, prepare and, when they choose it, act for them. The product has no
   model of its own and favours no assistant.
 - A person is always at the centre of the loop: nothing reaches other people until a person
-  has seen it and sent it.
+  has seen it and said yes, on the site or in their own conversation with their assistant.
 
 ### How far the code is
 
@@ -38,14 +38,14 @@ of everything else.
 | Self-run groups | Admins are equals, nobody owns a chapter, each chapter has its own settings, pages and language. | All chapters of a network live in one installation run by one operator. Networks do not connect to each other. |
 | Light | One container, one database, no staging, runs on free or near-free plans. | Setting up an installation still takes an engineer. |
 | Built by agents | Every change is written by a coding agent and reviewed by a person; the rules are in `AGENTS.md`. | |
-| Used with agents | Pages and news by hand-over, events by paste-to-fill, and a connection for a person's own agent to read and prepare. | Tried with a real assistant only for preparing a language (on 18 December 2026 two assistant sessions, given a connection address and one sentence, each prepared all 723 entries in about five minutes); not yet for everyday use. An agent can read and prepare, but cannot yet help a person follow only what matters to them. |
-| People at the centre | Every prepared item waits for its person and goes out through the ordinary form. | |
+| Used with agents | Pages and news by hand-over, events by paste-to-fill, and a connection for a person's own agent to read, prepare or act, as its person chooses. | Tried with a real assistant only for preparing a language (on 18 December 2026 two assistant sessions, given a connection address and one sentence, each prepared all 723 entries in about five minutes); not yet for everyday use. An agent can read and prepare, but cannot yet help a person follow only what matters to them. |
+| People at the centre | A prepared item waits for its person and goes out through the ordinary form. An agent acts by itself only on a connection whose person chose that, after asking them. | The site cannot check that an acting agent asked. |
 
 ## The rules it rests on
 
 1. **One app, one database, many sites.** The address of a request decides the site. A new chapter is a few rows, not a deployment.
 2. **Chapters are isolated by the database, not by care.** Every chapter row is behind row-level security; what crosses chapters goes through a few narrow, named functions.
-3. **People bring their own AI assistant; the product has none.** Pages and news are HTML an admin writes with their assistant; an event form fills itself from an assistant's reply; a person's agent can connect, read and prepare. A person always sends what others will see.
+3. **People bring their own AI assistant; the product has none.** Pages and news are HTML an admin writes with their assistant; an event form fills itself from an assistant's reply; a person's agent can connect, read and prepare, and act for its person where they chose that. A person always decides what others will see: on the site, or in their own conversation with their assistant.
 4. **An admin's page is never trusted, and never limited.** It may hold any markup and script, and is shown in a sealed frame that cannot act as the visitor.
 5. **Content is shown as written; only the interface is translated.** Interface text is looked up by key, one file per language, English by default. An installation chooses its own words for member, chapter and community.
 6. **Settings, never code, per organisation.** Names, pages, colours, time zone, language and wording are data. The repository carries no organisation's content.
@@ -279,9 +279,9 @@ The site is built so that people can bring their own AI assistant to it, in thre
 1. **Hand-over** (pages, news): the site gives instructions to copy, the assistant writes HTML, the person pastes it back.
 2. **Paste to fill** (events): the assistant returns a small JSON object, and the event form fills itself in from it (`src/lib/event-fill.ts`). The form stays the main way; this is an optional shortcut above it. Only known fields are read, a time zone must be one the site knows, and a link must be http or https. Nothing is saved until the member has checked the form and published.
 
-3. **Connection** (members and admins): a person connects their own agent to their chapter. It reads what they can read, never contact details, and prepares posts, replies, events, "I'm going", pages, news and languages that wait in Waiting for me until the person sends them. A connection lasts seven days at most. It can read events other chapters shared, but prepares replies and "I'm going" only for its own chapter's. An admin can mute a member who posts too much. [`agent-access.md`](agent-access.md) describes it in full.
+3. **Connection** (members and admins): a person connects their own agent to their chapter. It reads what they can read, never contact details, and does what the mode its person chose allows: only read; prepare posts, replies, events, "I'm going", pages, news and languages that wait in Waiting for me until the person sends them; or act, which is to post (with pictures), reply, organise an event, say "I'm going" and delete one own post or reply at a time, after asking its person in their own conversation. Everything an agent does itself is in the chapter's log. A connection lasts thirty days at most. It can read events other chapters shared, but prepares replies and "I'm going" only for its own chapter's. An admin can mute a member who posts too much. [`agent-access.md`](agent-access.md) describes it in full.
 
-In all three, a person sends everything that other people see.
+In all three, a person decides everything that other people see. In the first two, and in a connection that prepares, they send it on the site. In a connection its person set to act, they say yes in their own conversation with their assistant, which the site cannot check; that is why it is the person's choice per connection, and why each such action is in the chapter's log.
 
 ### No AI model
 
@@ -335,6 +335,7 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 | The weekly email is started from outside, by a scheduled job calling `/api/weekly` with no password (28 December 2026) | The app has no clock of its own, and the call can only send what is already due: a chapter is claimed in the database first, at most once in six days | A secret for the job to hold, and a scheduler service |
 | Added languages in one table, cached like site addresses | An admin adds one without a release | Files only |
 | The sample sites and the main browser tests stay in Chinese, the company tests in English (28 December 2026) | Both built-in languages are then tested in a real browser on every change | Rewriting all sample content in English, which would leave Chinese untested |
+| An agent may act for its person when the person chooses that mode for a connection (30 December 2026) | The goal is that a member need not open the site; the assistant asks its person, and assistants ask before a tool that writes | Keeping "prepare, never send" as a limit with no choice; an agent deleting several things at once, or an event |
 | An agent prepares a language and the admin adds it | One rule for everything an agent does | Letting an agent save a language itself |
 
 ### Gaps
