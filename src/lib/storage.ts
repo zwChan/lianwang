@@ -11,6 +11,9 @@ export const IMAGE_TYPES: Record<string, string> = {
   "image/gif": "gif",
 };
 
+/** Where a picture's small copy for grids is kept, when it has one. Always a JPEG. */
+export const smallKey = (key: string) => `${key}.small`;
+
 function localPath(key: string) {
   return join(process.cwd(), ".data", "uploads", key);
 }

@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from "react";
 import { useTr } from "@/i18n/client";
+import { smallPicture } from "@/lib/shrink-image";
 
 export type WallPhoto = { src: string; href: string; title: string; by: string; when: string };
 
@@ -29,7 +30,7 @@ export function PhotoWall({ photos, addToLibrary }: { photos: WallPhoto[]; addTo
       <div className="photo-wall" data-testid="photo-wall">
         {photos.map((p, i) => (
           <button type="button" key={p.src} aria-label={tr("community.view_photo", [p.title || p.by])} onClick={() => setAt(i)}>
-            <img src={p.src} alt={p.title || tr("community.photo_posted_by", [p.by])} loading="lazy" decoding="async" />
+            <img src={smallPicture(p.src)} alt={p.title || tr("community.photo_posted_by", [p.by])} loading="lazy" decoding="async" />
           </button>
         ))}
       </div>

@@ -14,7 +14,7 @@ import { invalidateHosts, getHost, hostForChapter, listChapters, urlOn } from "@
 import { createInvitation, EMAIL_INVITE_DAYS } from "@/lib/invitations";
 import { parseInviteList } from "@/lib/invite-list";
 import { sendEmail } from "@/lib/email";
-import { deleteObject } from "@/lib/storage";
+import { deleteObject, smallKey } from "@/lib/storage";
 import { settleAgentItem } from "@/lib/agent";
 import { timeZoneOr } from "@/lib/timezones";
 import { langOr, translator } from "@/i18n";
@@ -190,7 +190,7 @@ export async function deletePictureAction(form: FormData) {
     return { key: posted ? null : row.storage_key };
   });
   if (!result) redirect(withQuery("/admin/pictures", { error: tr("admin.this_picture_is_still_in_use_or") }));
-  if (result.key) await deleteObject(result.key).catch(() => {});
+  if (result.key) await Promise.all([deleteObject(result.key), deleteObject(smallKey(result.key))]).catch(() => {});
   redirect(withQuery("/admin/pictures", { notice: result.key ? tr("admin.picture_deleted") : tr("admin.removed_from_the_picture_library_it_came") }));
 }
 

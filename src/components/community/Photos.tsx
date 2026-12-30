@@ -2,6 +2,7 @@
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useRef, useState } from "react";
 import { useTr } from "@/i18n/client";
+import { smallPicture } from "@/lib/shrink-image";
 
 /**
  * A post's photos. One photo is shown whole, never cropped, so a QR code or a
@@ -27,7 +28,7 @@ export function Photos({ images }: { images: string[] }) {
       <div className={`photo-grid n${n === 1 ? 1 : n === 2 || n === 4 ? 2 : 3} mt-3`}>
         {images.map((src, i) => (
           <button type="button" key={src} aria-label={tr("community.open_photo", [i + 1])} onClick={() => setAt(i)}>
-            <img src={src} alt={tr("community.post_photo")} loading="lazy" />
+            <img src={smallPicture(src)} alt={tr("community.post_photo")} loading="lazy" />
           </button>
         ))}
       </div>

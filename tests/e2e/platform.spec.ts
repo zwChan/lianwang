@@ -467,6 +467,37 @@ test("a member posts in 论坛 with a photo from the feed, and it shows up for o
   await expect(medAdmin.getByText("金门公园")).toHaveCount(0);
 });
 
+test("a large photo is stored with a small copy, which is what the grids load", async ({ browser }) => {
+  const admin = await signedIn(browser, "bay", ADMIN);
+  await admin.goto(site("bay", "/community"));
+  // The 1-pixel picture posted above has no small copy, and its grid address still loads it.
+  await expect(admin.getByTestId("topic").first().getByRole("img", { name: "帖子照片" })).toHaveAttribute("src", /\?small$/);
+  const noisy = await admin.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 1200;
+    canvas.height = 900;
+    const pen = canvas.getContext("2d")!;
+    const dots = pen.createImageData(1200, 900);
+    for (let i = 0; i < dots.data.length; i++) dots.data[i] = i % 4 === 3 ? 255 : Math.random() * 256;
+    pen.putImageData(dots, 0, 0);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await admin.getByRole("button", { name: "发个帖子…" }).click();
+  const composer = admin.getByTestId("composer");
+  await composer.locator('input[type="file"]').setInputFiles({ name: "big.png", mimeType: "image/png", buffer: Buffer.from(noisy, "base64") });
+  await expect(composer.getByText("照片（1/9）")).toBeVisible();
+  const src = await composer.locator("img").getAttribute("src");
+  const sizes = await admin.evaluate(async (at) => {
+    const whole = await fetch(at!);
+    const small = await fetch(`${at}?small`);
+    const width = (await createImageBitmap(await small.clone().blob())).width;
+    return { whole: (await whole.blob()).size, small: (await small.blob()).size, type: small.headers.get("content-type"), width };
+  }, src);
+  expect(sizes.type).toBe("image/jpeg");
+  expect(sizes.width).toBe(640);
+  expect(sizes.small * 2).toBeLessThan(sizes.whole);
+});
+
 test("照片 gathers the photos of every post; an admin can take one for the site's pages", async ({ browser }) => {
   const admin = await signedIn(browser, "bay", ADMIN);
   await admin.goto(site("bay", "/community/photos"));

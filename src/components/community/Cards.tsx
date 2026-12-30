@@ -1,4 +1,5 @@
 import { Photos } from "./Photos";
+import { smallPicture } from "@/lib/shrink-image";
 export { Photos };
 import { ConfirmSubmit } from "@/components/ConfirmSubmit";
 import { tr, rich } from "@/i18n";
@@ -70,7 +71,7 @@ export function ForwardedFrom({ topic, view }: { topic: TopicCard; view: View })
           <p className="text-[0.95rem] whitespace-pre-line">{plainText(t.body_md).length > 160 ? `${plainText(t.body_md).slice(0, 160)}…` : plainText(t.body_md)}</p>
           {t.images.length > 0 && (
             <div className="flex gap-1 mt-2">
-              {t.images.slice(0, 3).map((src) => <img key={src} src={src} alt="" loading="lazy" className="h-20 w-20 rounded-lg object-cover" />)}
+              {t.images.slice(0, 3).map((src) => <img key={src} src={smallPicture(src)} alt="" loading="lazy" className="h-20 w-20 rounded-lg object-cover" />)}
               {t.images.length > 3 && <span className="muted text-sm self-end">+{t.images.length - 3}</span>}
             </div>
           )}

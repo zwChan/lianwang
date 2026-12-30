@@ -1,5 +1,6 @@
 /* eslint-disable @next/next/no-img-element */
 import type { ReactNode } from "react";
+import { smallPicture } from "@/lib/shrink-image";
 
 export type Picture = { url: string; name: string };
 
@@ -10,7 +11,7 @@ export function PictureGrid({ pictures, actions }: { pictures: Picture[]; action
       {pictures.map((p) => (
         <li key={p.url} className="grid gap-1 content-start">
           <a href={p.url} target="_blank" rel="noopener noreferrer" className="block rounded-lg border overflow-hidden bg-white" style={{ borderColor: "var(--line)" }}>
-            <img src={p.url} alt={p.name} loading="lazy" className="w-full h-28 object-contain" />
+            <img src={smallPicture(p.url)} alt={p.name} loading="lazy" className="w-full h-28 object-contain" />
           </a>
           <div className="text-xs muted truncate" title={p.name}>{p.name}</div>
           {actions?.(p)}

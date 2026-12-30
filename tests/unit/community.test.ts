@@ -2,8 +2,15 @@ import { describe, expect, it } from "vitest";
 import { IMAGE_PATH, eventDate, helloDraft, plainText, timeAgo } from "@/lib/community";
 import { timeZoneOr, wallClock, zoneOptions } from "@/lib/timezones";
 import { DEFAULT_SPACES } from "@/lib/spaces";
+import { smallPicture } from "@/lib/shrink-image";
 
 describe("community helpers", () => {
+  it("asks for the small copy of an uploaded picture only", () => {
+    const id = "029c64f6-0000-4000-8000-000000000000";
+    expect(smallPicture(`/files/${id}.jpg`)).toBe(`/files/${id}.jpg?small`);
+    expect(smallPicture(`http://bay.example.org/files/${id}.png`)).toBe(`http://bay.example.org/files/${id}.png?small`);
+    expect(smallPicture("https://example.org/photo.jpg")).toBe("https://example.org/photo.jpg");
+  });
   it("says how long ago in plain words", () => {
     const now = new Date("2026-12-02T12:00:00Z");
     const ago = (s: number) => timeAgo(new Date(now.getTime() - s * 1000), now);
