@@ -429,7 +429,7 @@ export function describe(a: Agent, sections: { slug: string; name: string }[]): 
     ] : []),
     `- ${a.base}/waiting  what you have prepared that your person has not yet confirmed.`,
     "",
-    `If you connect to tools through the Model Context Protocol, the same operations are offered at ${a.base}/mcp (streamable HTTP; the address is the whole sign-in).`,
+    `If you connect to tools through the Model Context Protocol, the same operations are offered at this address, ${a.base} (streamable HTTP; the address is the whole sign-in).`,
   ];
   if (a.mode === "act") {
     lines.push(

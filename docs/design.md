@@ -38,7 +38,7 @@ of everything else.
 | Self-run groups | Admins are equals, nobody owns a chapter, each chapter has its own settings, pages and language. | All chapters of a network live in one installation run by one operator. Networks do not connect to each other. |
 | Light | One container, one database, no staging, runs on free or near-free plans. | Setting up an installation still takes an engineer. |
 | Built by agents | Every change is written by a coding agent and reviewed by a person; the rules are in `AGENTS.md`. | |
-| Used with agents | Pages and news by hand-over, events by paste-to-fill, and a connection for a person's own agent to read and prepare. | Tried with a real assistant only for preparing a language (on 18 December 2026 two assistant sessions, given a connection address and one sentence, each prepared all 723 entries in about five minutes); not yet for everyday use. An agent can read and prepare, but cannot yet help a person follow only what matters to them. |
+| Used with agents | Pages and news by hand-over, events by paste-to-fill, and a connection for a person's own agent to read, prepare or act, as its person chooses. | Tried with a real assistant only for preparing a language (on 18 December 2026 two assistant sessions, given a connection address and one sentence, each prepared all 723 entries in about five minutes); not yet for everyday use. An agent can read and prepare, but cannot yet help a person follow only what matters to them. |
 | People at the centre | A prepared item waits for its person and goes out through the ordinary form. An agent acts by itself only on a connection whose person chose that, after asking them. | The site cannot check that an acting agent asked. |
 
 ## The rules it rests on
@@ -281,7 +281,7 @@ The site is built so that people can bring their own AI assistant to it, in thre
 
 3. **Connection** (members and admins): a person connects their own agent to their chapter. It reads what they can read, never contact details, and does what the mode its person chose allows: only read; prepare posts, replies, events, "I'm going", pages, news and languages that wait in Waiting for me until the person sends them; or act, which is to post (with pictures), reply, organise an event, say "I'm going" and delete one own post or reply at a time, after asking its person in their own conversation. Everything an agent does itself is in the chapter's log. A connection lasts thirty days at most. It can read events other chapters shared, but prepares replies and "I'm going" only for its own chapter's. An admin can mute a member who posts too much. [`agent-access.md`](agent-access.md) describes it in full.
 
-In all three, a person sends everything that other people see.
+In all three, a person decides everything that other people see. In the first two, and in a connection that prepares, they send it on the site. In a connection its person set to act, they say yes in their own conversation with their assistant, which the site cannot check; that is why it is the person's choice per connection, and why each such action is in the chapter's log.
 
 ### No AI model
 

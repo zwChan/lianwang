@@ -53,9 +53,11 @@ export default async function Agents({ searchParams }: { searchParams: Promise<R
             <div className="text-sm">{tr("me.your_new_connection_address_shown_only_this")}</div>
             <code className="block break-all select-all text-sm">{link}</code>
             <div><CopyButton className="btn btn-sm" text={link} label={tr("common.copy_address")} done={tr("common.copied")} /></div>
-            <div className="text-sm">{tr("me.for_claude_chatgpt_or_gemini")}</div>
-            <code className="block break-all select-all text-sm" data-testid="agent-connector">{link}/mcp</code>
-            <div><CopyButton className="btn btn-sm" text={`${link}/mcp`} label={tr("common.copy_address")} done={tr("common.copied")} /></div>
+            <ul className="text-sm grid gap-1 list-disc pl-5" data-testid="agent-how">
+              <li>{tr("me.use_it_in_a_chatbot")}</li>
+              <li>{tr("me.use_it_with_an_agent_on_your_computer")}</li>
+              <li>{tr("me.use_it_in_a_calendar", [`${link}/calendar.ics`])}</li>
+            </ul>
             <div className="text-sm muted">{tr("me.any_person_or_program_that_has_this")}</div>
           </div>
         )}

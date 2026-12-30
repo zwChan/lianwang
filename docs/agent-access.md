@@ -47,8 +47,8 @@ Level 3 is for **members and admins alike**. Two examples:
 ## Using it
 
 **Connect.** In Connect an AI assistant, in the community menu, a member names a connection and chooses its mode. The screen says plainly that the agent will read what they can read and
-that this passes through whatever service runs the agent. The site then shows the connection
-address, once: `https://<site>/agent/<key>`, and the same with `/mcp` to add to Claude, ChatGPT or Gemini as a custom connector with no sign-in. The key is stored only as a hash. A person can
+that this passes through whatever service runs the agent. The site then shows one connection
+address, once: `https://<site>/agent/<key>`, with how to use it in each case: added to Claude, ChatGPT or Gemini as a custom connector with no sign-in, handed to an agent on the person's own computer, or subscribed to in a calendar app. The key is stored only as a hash. A person can
 keep up to five connections in a chapter, and renewing one that ran out counts as one of them; the same screen shows when each was last used and when it ends,
 with buttons to renew and to end.
 
@@ -110,7 +110,7 @@ and outside content. A new page or news item is created as a draft nobody sees u
 - **Plain web requests** returning JSON: `GET /agent/<key>/events`, `/posts`, `/posts/<id>`,
   `/news`, `/pages`, `/pages/<id>`, `/site`, `/language`, `/waiting`, and `POST /agent/<key>/prepare`, `/act` and `/picture`.
 - **A calendar feed**, `/agent/<key>/calendar.ics`, for any calendar app or agent.
-- **The Model Context Protocol** at `/agent/<key>/mcp`, a thin layer over the same functions.
+- **The Model Context Protocol** at the connection address itself (and at `/agent/<key>/mcp`, the earlier address), a thin layer over the same functions.
   Nothing can be done through one way that cannot be done through another. Each tool says whether it reads, writes or
   deletes, so an assistant that asks before a writing tool does the confirming itself; the post and event tools name their
   picture fields as file fields, which is how ChatGPT passes on a picture its person attached.

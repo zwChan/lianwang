@@ -1508,7 +1508,7 @@ async function connect(p: Page, where: string, name: string, mode: "read" | "pre
   await p.getByLabel("给这个连接起个名字").fill(name);
   await p.locator(`input[name=mode][value=${mode}]`).check();
   await p.getByRole("button", { name: "新建连接" }).click();
-  const link = await p.getByTestId("agent-link").locator("code").first().innerText();
+  const link = await p.getByTestId("agent-link").locator("code").innerText();
   expect(link).toMatch(new RegExp(`^http://${where}\\.lianwang\\.localhost:\\d+/agent/[A-Za-z0-9_-]{20,}$`));
   return link;
 }
@@ -1758,7 +1758,8 @@ test("an agent that may act posts with a picture, replies, organises, attends an
   await expect(admin.locator("input[name=mode][value=prepare]")).toBeChecked();
   await expect(admin.getByText("网站无法确认它是否先问过你")).toBeVisible();
   const link = await connect(admin, "bay", "代办助手", "act");
-  await expect(admin.getByTestId("agent-connector")).toHaveText(`${link}/mcp`);
+  await expect(admin.getByTestId("agent-how")).toContainText("Claude、ChatGPT 或 Gemini");
+  await expect(admin.getByTestId("agent-how")).toContainText(`${link}/calendar.ics`);
   await expect(admin.getByTestId("agent-connections").getByRole("listitem").filter({ hasText: "代办助手" })).toContainText("可以读，也可以直接做");
 
   type Answer = { status: number; done?: string; id?: string; url?: string; error?: string };
@@ -1822,8 +1823,8 @@ test("an agent that may act posts with a picture, replies, organises, attends an
   expect(refused.error).toContain("/prepare");
   expect((await ask(admin, `${prepares}/prepare`, { method: "POST", body: { kind: "going", event_id: organised.id } })).status).toBe(201);
 
-  // The same through the Model Context Protocol: each acting tool says it writes, so an assistant asks first.
-  const rpc = async (method: string, params: unknown) => JSON.parse((await ask(admin, `${link}/mcp`, { method: "POST", body: { jsonrpc: "2.0", id: 1, method, params } })).text);
+  // The same address answers as a connector: each acting tool says it writes, so an assistant asks first.
+  const rpc = async (method: string, params: unknown) => JSON.parse((await ask(admin, link, { method: "POST", body: { jsonrpc: "2.0", id: 1, method, params } })).text);
   const tools = (await rpc("tools/list", {})).result.tools as { name: string; annotations: { readOnlyHint: boolean; destructiveHint?: boolean } }[];
   expect(tools.find((t) => t.name === "list_events")!.annotations.readOnlyHint).toBe(true);
   expect(tools.find((t) => t.name === "post")!.annotations.readOnlyHint).toBe(false);
