@@ -125,10 +125,12 @@ docs/            design.md (how it works, what was decided and what is missing; 
 - A site is one of three kinds (`chapters.kind`): `network` (the network home), `chapter` (public
   pages and a community) and `site` (public pages only: no community, not listed as a chapter,
   edited by platform admins). Lists of chapters filter on `kind === "chapter"`.
-- Agent access (`src/lib/agent.ts`, `/agent/<key>/...`) lets a person's own AI agent read and
-  prepare. It must never send, publish or delete: a prepared item becomes real only when its
-  person submits the ordinary form, through the existing action. Never return an email address
-  or other contact detail from it, and never let a connection outlive seven days.
+- Agent access (`src/lib/agent.ts`, `/agent/<key>/...`) lets a person's own AI agent read, and do
+  what its connection's mode allows: nothing more, prepare (an item becomes real only when its
+  person submits the ordinary form), or act (`agent-act.ts`: post, reply, organise, attend, delete one own
+  post or reply). An acting agent goes through `src/lib/community-write.ts`, the same functions as the forms, and
+  every such action is written to the audit log. Never add a way to change or delete several things at once, never let it
+  do what only an admin may, never return an email address or other contact detail, and never let a connection outlive thirty days.
 - The weekly email (`src/lib/weekly.ts`, `/api/weekly`) is off unless a chapter's admin switches it on, holds only that
   chapter's own content, and sends nothing in a week with nothing new. The endpoint has no password, so it must
   only ever send what is already due.

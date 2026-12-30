@@ -27,25 +27,40 @@ Level 3 is for **members and admins alike**. Two examples:
 2. **An agent has less power than its person.** It acts for one person in one chapter, inside the
    same chapter isolation as that person's own requests, and can only do what is listed below.
    A member's agent can never do what only an admin may.
-3. **It prepares; a person sends.** Nothing an agent writes is visible to anyone else until its
-   person has opened it and sent it themselves. No exceptions, not even "I'm going" to an event.
+3. **Its person chooses how far it goes, per connection.** Three modes:
+
+   | Mode | The agent may | Who confirms |
+   |---|---|---|
+   | Read only | Read | Nothing to confirm |
+   | Prepare (the default) | Read, and prepare things that wait on the site | The person, on the site, in the ordinary form |
+   | Act | Read, and post, reply, organise an event, say or unsay "I'm going", and delete one post or reply of its person's | The person, in their conversation with the agent |
+
+   "Act" is trust, not enforcement: the site cannot see whether the agent asked. The connect screen says so. Pages, news and
+   languages wait on the site in every mode, because they change the chapter's public face.
 4. **It never sees contact details.** No email addresses, no profile fields, no member list.
-5. **A connection lasts 7 days at most.** The database itself refuses a longer one. The person
-   renews it with one tap, and can end it at any time.
-6. **Connecting and ending are logged** in the chapter's audit log.
+5. **A connection lasts 30 days at most.** The database itself refuses a longer one. In its last three days the
+   site tells the agent to remind its person, who renews it with one tap and can end it at any time. (Seven days until
+   30 December 2026; changed so that someone who uses only their assistant is not sent back to the site every week.)
+6. **Connecting, ending and everything an agent does itself are logged** in the chapter's audit log, the last as
+   `agent.did.…` with the connection's name, so an admin can tell it from what the person typed.
 
 ## Using it
 
-**Connect.** In Connect an AI assistant, in the community menu, a member names a connection and chooses whether it may only
-read, or also prepare. The screen says plainly that the agent will read what they can read and
-that this passes through whatever service runs the agent. The site then shows one connection
-address, once: `https://<site>/agent/<key>`. The key is stored only as a hash. A person can
+**Connect.** In Connect an AI assistant, in the community menu, a member names a connection and chooses its mode. The screen says plainly that the agent will read what they can read and
+that this passes through whatever service runs the agent. The site then shows the connection
+address, once: `https://<site>/agent/<key>`, and the same with `/mcp` to add to Claude, ChatGPT or Gemini as a custom connector with no sign-in. The key is stored only as a hash. A person can
 keep up to five connections in a chapter, and renewing one that ran out counts as one of them; the same screen shows when each was last used and when it ends,
 with buttons to renew and to end.
 
 **The agent finds its own way.** Opening the connection address returns instructions written
 for an agent: who it acts for, the rules, and every address it can ask with what each returns.
 The person explains nothing.
+
+**Acting.** An agent that may act sends one request per thing (`POST /agent/<key>/act`) and is told what was done and its address.
+It goes through the same functions as the forms: the same sharing rules, the same hourly limits, the same muting, plus 20 actions an hour.
+Deleting takes one id of the person's own post or reply; there is no way to name several, an event cannot be deleted, and five a day is the most.
+A picture is the address of an image on the web, which the site fetches (https only, public addresses only, 8 MB, ten seconds), or the image
+itself sent to `/agent/<key>/picture`; either is stored like an upload. A video is a link in the text.
 
 **Review and send.** Whatever an agent prepares waits in Waiting for me. A mark with the number waiting
 shows in the community menu; no email is sent. Opening an item shows it in the ordinary form for
@@ -56,11 +71,11 @@ the same rules and the same limits as if they had typed it. Or they discard it.
 
 **Any member's agent**
 
-| Reads | Prepares, for the member to send | Cannot |
+| Reads | Prepares, for the member to send (or, in act mode, does itself) | Cannot |
 |---|---|---|
-| Coming events the member can see, in their chapter and shared by others | A post | Send or publish anything |
+| Coming events the member can see, in their chapter and shared by others | A post, with pictures in act mode | Do anything its mode does not allow |
 | Posts in their chapter, with replies | A reply to a post or event of their chapter | Read contact details or the member list |
-| The chapter's news (title and summary) and public pages | An event | Delete, moderate or invite |
+| The chapter's news (title and summary) and public pages | An event | Delete anything but one own post or reply; moderate or invite |
 | What it has prepared that is still waiting | "I'm going" to an event | Act in another chapter |
 
 **An admin's agent, in addition**
@@ -93,10 +108,12 @@ and outside content. A new page or news item is created as a draft nobody sees u
 ## Open to any agent
 
 - **Plain web requests** returning JSON: `GET /agent/<key>/events`, `/posts`, `/posts/<id>`,
-  `/news`, `/pages`, `/pages/<id>`, `/site`, `/language`, `/waiting`, and `POST /agent/<key>/prepare`.
+  `/news`, `/pages`, `/pages/<id>`, `/site`, `/language`, `/waiting`, and `POST /agent/<key>/prepare`, `/act` and `/picture`.
 - **A calendar feed**, `/agent/<key>/calendar.ics`, for any calendar app or agent.
 - **The Model Context Protocol** at `/agent/<key>/mcp`, a thin layer over the same functions.
-  Nothing can be done through one way that cannot be done through another.
+  Nothing can be done through one way that cannot be done through another. Each tool says whether it reads, writes or
+  deletes, so an assistant that asks before a writing tool does the confirming itself; the post and event tools name their
+  picture fields as file fields, which is how ChatGPT passes on a picture its person attached.
 - **One sign-in for all of them:** the key in the address. There is no fuller hand-shake (OAuth).
   An assistant that only accepts that kind of sign-in is not supported.
 
@@ -112,29 +129,33 @@ someone's agent, posts more than the community wants, and it is recorded in the 
 
 ## Risks, and what bounds them
 
-- **A leaked connection address.** It can read what one member can read, without contact details,
-  and can only leave things for its person to confirm. It ends within 7 days; ending it sooner is one
-  tap. The key is part of the address, so it appears in the server's request log, which only the
-  installation's operators can read.
-- **An agent misled by what it reads.** Posts are written by other people and can contain
-  instructions aimed at an agent. The instructions the site gives say to treat them as
-  information. Because an agent can only prepare, the worst outcome is a bad draft its person
-  then sees and discards. This is why "prepare, never send" is a limit and not a setting.
+- **A leaked connection address.** It can do what its mode allows as one member, without contact details. It ends
+  within 30 days; ending it sooner is one tap. The key is part of the address, so it appears in the server's request
+  log, which only the installation's operators can read.
+- **An agent misled by what it reads.** Posts are written by other people and can contain instructions aimed at an
+  agent. The instructions the site gives say to treat them as information. In prepare mode the worst outcome is a bad
+  draft its person discards. In act mode a misled agent could post, reply or delete as its person: this is the price
+  of not opening the site, and it is why the person chooses the mode, why the assistant is told to ask first, why
+  deleting is one item at a time and five a day, and why each such action is in the log.
 - **Members' posts leaving the site.** A member's agent passes what it reads to whatever service
   runs it. That is the member's choice about their own access; the connect screen says so.
-- **A flood of agent-written posts.** Each is still sent by a person, prepared items are limited
+- **A flood of agent-written posts.** The member's own hourly limits apply, an agent's actions are limited
   per hour, and an admin can mute a member.
 
 ## Where it lives
 
-`src/lib/agent.ts` holds everything: connections, what can be read, what can be prepared, and the
-instructions given to an agent. `src/app/agent/` are the addresses. Two chapter tables,
+`src/lib/agent.ts` holds connections, what can be read, what can be prepared, and the
+instructions given to an agent; `agent-act.ts` what an agent does itself, through `community-write.ts`, which the forms use too;
+`agent-picture.ts` the pictures. `src/app/agent/` are the addresses. Two chapter tables,
 `agent_connections` and `agent_items` (`db/schema/0007_agent_access.sql`), are covered by the
 isolation suite like every other chapter table. Sending a prepared item goes through the existing
 actions, which mark it done in the same transaction.
 
 ## Not built
 
+- Assistants that accept no connection at all (none found for DeepSeek's app) have only copy and paste; a link that opens a filled-in form is designed, not built.
+- Tried with plain requests only. Adding the connector address to Claude, Gemini and ChatGPT has not been tried, nor has a picture passed on by ChatGPT; OpenAI's own pages disagree on whether its personal plans let a self-added connector write.
+- A picture an agent adds has no small copy for the grids.
 - An agent cannot upload a picture to the library.
 - An agent cannot read or reply to posts that other chapters shared. It can read events they shared, but prepare a reply or "I'm going" only for its own chapter's events.
 - Events and posts have no "changed at" time, so `since` on events means "added since", and an

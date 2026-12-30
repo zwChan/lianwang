@@ -77,4 +77,19 @@ describe("upgrading a live installation", () => {
     expect(network.settings.terms.en).toMatchObject({ member: "alumnus", members: "alumni" });
     expect((await sql`select settings from chapters where slug = 'bay'`)[0].settings).toEqual({});
   });
+
+  it("0016: a connection keeps what it could do, and the previous version of the app can still make one", async () => {
+    await databaseBefore("0016_agent_acts.sql");
+    const [{ id: bay }] = await sql<{ id: string }[]>`insert into chapters (slug, name, kind) values ('bay', 'Bay', 'chapter') returning id`;
+    const [{ id: person }] = await sql<{ id: string }[]>`insert into persons (email, name) values ('a@example.org', 'A') returning id`;
+    const made = (name: string, prepares: boolean) => sql`
+      insert into agent_connections (chapter_id, person_id, name, key_hash, can_prepare, expires_at) values (${bay}, ${person}, ${name}, ${name}, ${prepares}, now() + interval '7 days')`;
+    await made("reads", false);
+    await made("prepares", true);
+    await apply("0016_agent_acts.sql");
+    await made("made by the previous version", true);
+
+    const rows = await sql<{ name: string; mode: string }[]>`select name, mode from agent_connections order by name`;
+    expect(rows.map((r) => [r.name, r.mode])).toEqual([["made by the previous version", "read"], ["prepares", "prepare"], ["reads", "read"]]);
+  });
 });

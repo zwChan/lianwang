@@ -456,7 +456,7 @@ test("L2 an admin's own agent prepares a language through its connection; the ad
   }, "en", "America/Toronto");
   await camille.goto(co("montreal", "/me/agents"));
   await camille.locator("#name").fill("translator");
-  await camille.locator("input[name=can_prepare]").check();
+  await camille.locator("input[name=mode][value=prepare]").check();
   await camille.getByRole("button", { name: "New connection" }).click();
   await expect(camille.locator("body")).toContainText("/agent/");
   const base = (await camille.locator("body").innerText()).match(/http:\/\/montreal\.lianwang\.localhost:\d+\/agent\/[\w-]+/)![0];

@@ -10,14 +10,11 @@ import { safeNext, withQuery } from "@/lib/guard";
 import { IMAGE_PATH, MAX_IMAGES, isUuid } from "@/lib/community";
 import { invalidateSite } from "@/lib/site";
 import { sendEmail } from "@/lib/email";
-import { listGroups } from "@/lib/community";
 import { timeZoneOr } from "@/lib/timezones";
 import { notifyReply } from "@/lib/notify";
 import { settleAgentItem } from "@/lib/agent";
 import { RESERVED_SLUGS, slugSchema } from "@/lib/slugs";
-
-const TOPICS_PER_HOUR = 10;
-const REPLIES_PER_HOUR = 60;
+import { REFUSAL, setGoing, writeEvent, writeReply, writeTopic, type EventInput } from "@/lib/community-write";
 
 type Member = { chapterId: string; personId: string; isAdmin: boolean; actorKind: "admin" | "platform"; muted: boolean };
 
@@ -56,25 +53,12 @@ export async function createTopicAction(form: FormData) {
   const title = text(form, "title", 100);
   const slug = text(form, "space", 80);
   const labels = await getForumLabels();
+  const label = labels.some((l) => l.code === form.get("label")) ? String(form.get("label")) : null;
+  const group = isUuid(text(form, "group", 40)) ? text(form, "group", 40) : null;
   const result = await asMember(async (tx, m) => {
-    const [space] = await tx<{ id: string; with_title: boolean; max_audience: string; admins_only: boolean }[]>`
-      select id, with_title, max_audience, admins_only from spaces where chapter_id = ${m.chapterId} and slug = ${slug} and kind = 'posts'`;
-    if (m.muted) return tr("community.an_admin_has_muted_you_in_this");
-    if (!space || (space.admins_only && !m.isAdmin)) return tr("community.that_space_does_not_exist");
-    // A post can be narrower than its space, never wider.
-    const audience = space.max_audience === "network" && form.get("audience") !== "chapter" ? "network" : "chapter";
-    const images = imagesOf(form);
-    // A photo needs no words, except in a group, whose text is its introduction.
-    if ((!body && (images.length === 0 || slug === "groups")) || (space.with_title && !title)) return slug === "groups" ? tr("community.add_a_group_name_and_a_description") : space.with_title ? tr("community.add_a_title_and_some_text") : tr("community.write_something_first");
-    const [{ n }] = await tx<{ n: number }[]>`
-      select count(*)::int as n from topics where chapter_id = ${m.chapterId} and author_id = ${m.personId} and created_at > now() - interval '1 hour'`;
-    if (n >= TOPICS_PER_HOUR) return tr("community.you_are_posting_too_often_try_again");
-    const label = labels.some((l) => l.code === form.get("label")) ? String(form.get("label")) : null;
-    // Only a forum post can belong to a group. The database checks the group is one of this chapter's.
-    const group = slug === "forum" && isUuid(text(form, "group", 40)) ? text(form, "group", 40) : null;
-    if (group && !(await listGroups(tx, m.chapterId)).some((g) => g.id === group)) return tr("community.this_group_has_ended_and_takes_no");
-    await tx`insert into topics (chapter_id, space_id, author_id, title, body_md, images, audience, label, group_id)
-             values (${m.chapterId}, ${space.id}, ${m.personId}, ${space.with_title ? title : ""}, ${body}, ${tx.json(images as never)}, ${audience}, ${label}, ${group})`;
+    // The form sends the audience its writer chose; one that sends none means the space's widest.
+    const done = await writeTopic(tx, m, { space: slug, title, body, images: imagesOf(form), audience: form.get("audience") === "chapter" ? "chapter" : "network", label, group });
+    if ("refused" in done) return tr(REFUSAL[done.refused]);
     await settleAgentItem(tx, m, form.get("agent_item"));
     return null;
   });
@@ -201,19 +185,8 @@ export async function createReplyAction(form: FormData) {
   const back = backOf(form);
   if ((!isUuid(topicId) && !isUuid(eventId)) || !body) redirect(withQuery(back, { error: tr("community.write_a_reply_first") }));
   const error = await asMember(async (tx, m) => {
-    const [{ n }] = await tx<{ n: number }[]>`
-      select count(*)::int as n from replies where chapter_id = ${m.chapterId} and author_id = ${m.personId} and created_at > now() - interval '1 hour'`;
-    if (m.muted) return tr("community.an_admin_has_muted_you_in_this");
-    if (n >= REPLIES_PER_HOUR) return tr("community.you_are_replying_too_often_try_again");
-    if (isUuid(topicId)) {
-      const [t] = await tx`update topics set last_activity_at = now() where chapter_id = ${m.chapterId} and id = ${topicId} and deleted_at is null returning id`;
-      if (!t) return tr("community.that_post_no_longer_exists");
-      await tx`insert into replies (chapter_id, topic_id, author_id, body_md) values (${m.chapterId}, ${topicId}, ${m.personId}, ${body})`;
-    } else {
-      const [e] = await tx`select id from events where chapter_id = ${m.chapterId} and id = ${eventId}`;
-      if (!e) return tr("community.that_event_no_longer_exists");
-      await tx`insert into replies (chapter_id, event_id, author_id, body_md) values (${m.chapterId}, ${eventId}, ${m.personId}, ${body})`;
-    }
+    const done = await writeReply(tx, m, { topicId: isUuid(topicId) ? topicId : null, eventId: isUuid(topicId) ? null : eventId, body });
+    if ("refused" in done) return tr(REFUSAL[done.refused]);
     await settleAgentItem(tx, m, form.get("agent_item"));
     return null;
   });
@@ -251,11 +224,9 @@ export async function toggleAttendAction(form: FormData) {
   if (!isUuid(eventId)) redirect("/community");
   await asMember(async (tx, m) => {
     await settleAgentItem(tx, m, form.get("agent_item"));
-    const adding = Boolean(form.get("agent_item"));
-    const [gone] = adding ? [] : await tx`delete from event_attendees where chapter_id = ${m.chapterId} and event_id = ${eventId} and person_id = ${m.personId} returning event_id`;
-    if (gone) return;
-    const [e] = await tx`select id from events where chapter_id = ${m.chapterId} and id = ${eventId}`;
-    if (e) await tx`insert into event_attendees (chapter_id, event_id, person_id) values (${m.chapterId}, ${eventId}, ${m.personId}) on conflict do nothing`;
+    // A prepared "I'm going" only ever adds; the button on the page switches.
+    const [was] = form.get("agent_item") ? [] : await tx`select 1 from event_attendees where chapter_id = ${m.chapterId} and event_id = ${eventId} and person_id = ${m.personId}`;
+    await setGoing(tx, m, eventId, !was);
   });
   redirect(backOf(form));
 }
@@ -288,17 +259,12 @@ export async function createEventAction(form: FormData) {
   const ctx = await getContext();
   const f = eventFields(form, Boolean(ctx && can(ctx.viewer, "community.moderate")), timeZoneOr(ctx?.chapter.settings.timezone));
   if (!f.title || !f.local) redirect(withQuery("/community/e/new", { error: tr("community.add_a_name_and_a_time") }));
+  const local = f.local;
   const id = await asMember(async (tx, m) => {
-    if (m.muted) return null;
-    const [row] = await tx<{ id: string }[]>`
-      insert into events (chapter_id, title, starts_at, timezone, location, luma_url, summary, details_md, visibility, created_by, cover_url)
-      values (${m.chapterId}, ${f.title}, (${f.local}::text::timestamp at time zone ${f.zone}), ${f.zone}, ${f.location}, ${f.luma},
-              ${f.summary}, ${f.details}, ${f.visibility}, ${m.personId}, ${f.cover})
-      returning id`;
-    // The organiser is going, naturally.
-    await tx`insert into event_attendees (chapter_id, event_id, person_id) values (${m.chapterId}, ${row.id}, ${m.personId})`;
+    const done = await writeEvent(tx, m, { ...f, local, visibility: f.visibility as EventInput["visibility"] });
+    if ("refused" in done) return null;
     await settleAgentItem(tx, m, form.get("agent_item"));
-    return row.id;
+    return done.id;
   });
   if (!id) redirect(withQuery("/community/e/new", { error: tr("community.an_admin_has_muted_you_in_this") }));
   invalidateSite((await getContext())!.chapter.id);
