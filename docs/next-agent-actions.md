@@ -93,6 +93,25 @@ member's post, for an event, or a sixth delete in the day is refused with one se
 *Shown working when:* an agent posts with one picture address and the post shows the picture,
 served from the site's own storage; an address on a private network is refused (J4).
 
+## Part 4 · One way in for every assistant
+
+The site does not write anything per assistant. It offers three ways in, and each assistant uses the best one it can.
+
+| Way in | What the person does | What it allows | Works with (checked 30 December 2026, from each maker's help pages unless marked) |
+|---|---|---|---|
+| A. Connect | Adds the connection address to their assistant once, as a Model Context Protocol server with no sign-in | Everything in Parts 1 to 3 | Claude (all plans; one such connection on the free plan), Gemini (web app set-up, then phone too), ChatGPT (developer mode; whether personal plans may act is stated both ways by OpenAI's own pages), any local agent |
+| B. Link | Asks any assistant to write a post or an event; the assistant answers with a link to the site's form, already filled in; the person taps it and sends | Post, reply, event. Reading only if the assistant can open web addresses. | Every assistant, including those with no connections (DeepSeek's app: none found) |
+| C. Copy and paste | Copies the site's instructions to the assistant and pastes the answer back | Events, pages, news | Every assistant. Built today. |
+
+Rules:
+
+1. **A is the Model Context Protocol and nothing else**, because it is the one standard three of the four named assistants accept. Plain web requests stay for local agents.
+2. **Each tool says whether it reads, writes or deletes**, in the protocol's own hints. ChatGPT and Claude then ask their person before a writing tool runs, so "confirm in the assistant" is done by the assistant product itself, not only by our instructions.
+3. **B needs no connection and no key.** The link is `https://<site>/community/new?...` with the title, text and section in it; the form opens filled in and the signed-in person sends it. Nothing is stored until they do. The site's "use my assistant" help text tells the assistant how to build the link.
+4. **Limits we accept:** Claude does not connect to an address with a port in it, so A can only be tried on a live site. A connection ends after 7 days and is renewed on the site, so "never open the site" is not yet true for A (open question 4).
+
+*Shown working when:* the same connection address is added to Claude, Gemini and ChatGPT and each lists coming events and posts with its own confirmation step (J7); an assistant with no connections produces a link that opens the post form filled in (J8).
+
 ## End-to-end test
 
 Every function a person can use, key ones first.
@@ -105,7 +124,8 @@ Every function a person can use, key ones first.
 | J4 | A post with a picture; an event with a cover and a video link | As described in Part 3. |
 | J5 | Choosing and seeing the mode | The connect screen offers the three modes with the trust sentence; the list of connections shows each one's mode; renewing a mode 3 connection shows it again. |
 | J6 | Muted | A muted member's mode 3 agent is refused posting, and can still read and say "I'm going". |
-| J7 | The real thing (by hand, on the test chapters) | From ChatGPT and from one local agent: read coming events, post, say "I'm going". Not automated. |
+| J7 | The real thing (by hand, on the test chapters) | From Claude, Gemini, ChatGPT and one local agent: read coming events, post, say "I'm going". Not automated. |
+| J8 | A post by link | A link with a title, text and section opens the post form filled in for a signed-in member, and sending it posts. Someone not signed in signs in first and returns to the filled form. |
 
 Gap, said plainly: an outside guide says ChatGPT's personal plans (Plus, Pro) allow a self-added connection to read only, and that acting needs a Business, Enterprise or Education plan. Not confirmed from OpenAI's own pages; build step 1 finds out. J7 also depends on which assistant products accept a connection address with the
 key in it and no further sign-in. If a product insists on OAuth, that is a separate design.
@@ -129,15 +149,17 @@ Additive only, one new schema file:
 
 Each slice works without the next.
 
-1. **Try J7's first step now, before any code:** connect ChatGPT to a test chapter with today's
-   read-only connection. If it cannot connect at all, stop and rethink before building.
+1. **Try J7's first step now, before any code:** add today's read-only connection to Claude, Gemini and
+   ChatGPT on a test chapter. Whichever cannot connect at all is served by way in B.
 2. Move the work of posting, replying, organising and attending into shared functions; no behaviour change.
 3. Modes on the connection and the connect screen; direct post, reply, event and "I'm going" in mode 3; the log entry; the agent's instructions.
 4. Deleting one own post or reply.
-5. Pictures by address.
+5. Pictures by address and by upload.
+6. Posts, replies and events by link (way in B).
 
 ## Open questions
 
 1. "Delete the private and specific post" is read here as: the person's own post or reply, one at a time. Is that what was meant, or only posts shared with this chapter alone?
 2. Pictures by address and by upload (Part 3): build both as described?
 3. Should a post sent by an agent carry a small "via assistant" mark for other members, or is the log enough? (Recommended: the log only; the member is still its author.)
+4. A connection ends after 7 days and is renewed on the site. For someone who never opens the site, should a connection be renewable from the assistant, last longer, or wait for a sign-in through the assistant (OAuth, a separate and larger design)?
