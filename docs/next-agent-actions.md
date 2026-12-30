@@ -78,10 +78,17 @@ member's post, for an event, or a sixth delete in the hour is refused with one s
 ## Part 3 · Pictures and video
 
 - **Video** needs nothing new: a link to a video in a post's or an event's text already plays.
-- **Pictures (open, see question 2):** the agent gives the address of a picture; the site fetches
-  it, checks it is a PNG, JPEG, WebP or GIF of at most 8 MB, stores it like an upload and attaches
-  it to the post (up to nine) or uses it as the event's cover. Only `https`, only public addresses,
-  one redirect at most, a ten-second limit: the site must not be usable to reach private networks.
+- **Pictures, two ways, both ending in the same stored picture:**
+  - **By address.** The agent gives the address of a picture; the site fetches it. This is how an
+    online assistant passes on a picture its person attached: ChatGPT gives a tool a short-lived
+    download address for the file, not the file itself. Only `https`, only public addresses, one
+    redirect at most, a ten-second limit: the site must not be usable to reach private networks.
+  - **By upload.** `POST /agent/<key>/picture` with the picture as the body, for a local agent
+    that has the file on disk.
+  - Either way the site checks it is a PNG, JPEG, WebP or GIF of at most 8 MB, stores it like any
+    upload, and returns its address for the agent to put in a post (up to nine) or use as an event's cover.
+  - Over the Model Context Protocol the post and event tools declare their picture fields as file
+    fields, so ChatGPT fills them from what the person attached.
 
 *Shown working when:* an agent posts with one picture address and the post shows the picture,
 served from the site's own storage; an address on a private network is refused (J4).
@@ -100,7 +107,7 @@ Every function a person can use, key ones first.
 | J6 | Muted | A muted member's mode 3 agent is refused posting, and can still read and say "I'm going". |
 | J7 | The real thing (by hand, on the test chapters) | From ChatGPT and from one local agent: read coming events, post, say "I'm going". Not automated. |
 
-Gap, said plainly: J7 depends on which assistant products accept a connection address with the
+Gap, said plainly: an outside guide says ChatGPT's personal plans (Plus, Pro) allow a self-added connection to read only, and that acting needs a Business, Enterprise or Education plan. Not confirmed from OpenAI's own pages; build step 1 finds out. J7 also depends on which assistant products accept a connection address with the
 key in it and no further sign-in. If a product insists on OAuth, that is a separate design.
 
 ## Tech stack
@@ -132,5 +139,5 @@ Each slice works without the next.
 ## Open questions
 
 1. "Delete the private and specific post" is read here as: the person's own post or reply, one at a time. Is that what was meant, or only posts shared with this chapter alone?
-2. Pictures by address (Part 3): build it as described?
+2. Pictures by address and by upload (Part 3): build both as described?
 3. Should a post sent by an agent carry a small "via assistant" mark for other members, or is the log enough? (Recommended: the log only; the member is still its author.)
