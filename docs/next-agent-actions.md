@@ -69,11 +69,11 @@ which mode it has (journeys J1, J2).
 1. **One item per request, named by its id.** There is no "delete all", no list of ids, no filter.
 2. **Only the person's own post or own reply.** Never another member's, never an event in the
    first version (deleting an event removes it for everyone who said they are going, and cannot be undone).
-3. **At most 5 deletes an hour per person**, so a misled agent cannot empty someone's history.
+3. **At most 5 deletes a day per person**, so a misled agent cannot empty someone's history.
 4. A deleted post is hidden the same way as when its author deletes it on the site.
 
 *Shown working when:* the agent deletes one of its person's posts by id; a request for another
-member's post, for an event, or a sixth delete in the hour is refused with one sentence (J3).
+member's post, for an event, or a sixth delete in the day is refused with one sentence (J3).
 
 ## Part 3 · Pictures and video
 
@@ -101,7 +101,7 @@ Every function a person can use, key ones first.
 |---|---|---|
 | J1 | Post, reply, organise an event, "I'm going", all from the agent | A member makes a mode 3 connection. Plain requests to it: a post, a reply to it, an event, "I'm going". Another member's browser shows all four. The log names the assistant. |
 | J2 | Modes are kept apart | The same requests on a mode 1 connection and a mode 2 connection are refused; on mode 2, `prepare` still works and waits on the site. |
-| J3 | Delete one of my own | The agent deletes the J1 post by id; it is gone from the feed. Another member's post, an event, and a sixth delete in the hour are each refused. |
+| J3 | Delete one of my own | The agent deletes the J1 post by id; it is gone from the feed. Another member's post, an event, and a sixth delete in the day are each refused. |
 | J4 | A post with a picture; an event with a cover and a video link | As described in Part 3. |
 | J5 | Choosing and seeing the mode | The connect screen offers the three modes with the trust sentence; the list of connections shows each one's mode; renewing a mode 3 connection shows it again. |
 | J6 | Muted | A muted member's mode 3 agent is refused posting, and can still read and say "I'm going". |
