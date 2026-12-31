@@ -11,7 +11,9 @@ import { IMAGE_PATH, MAX_IMAGES, isUuid } from "@/lib/community";
 import { invalidateSite } from "@/lib/site";
 import { sendEmail } from "@/lib/email";
 import { timeZoneOr } from "@/lib/timezones";
-import { notifyReply } from "@/lib/notify";
+import { MESSAGE_MAX, MESSAGE_REFUSAL, addInboxItem, deliver, sendMessage } from "@/lib/inbox";
+import { db } from "@/lib/db";
+import { mentionedIn, resolveMentions } from "@/lib/mentions";
 import { settleAgentItem } from "@/lib/agent";
 import { RESERVED_SLUGS, slugSchema } from "@/lib/slugs";
 import { REFUSAL, setGoing, writeEvent, writeReply, writeTopic, type EventInput } from "@/lib/community-write";
@@ -60,9 +62,10 @@ export async function createTopicAction(form: FormData) {
     const done = await writeTopic(tx, m, { space: slug, title, body, images: imagesOf(form), audience: form.get("audience") === "chapter" ? "chapter" : "network", label, group });
     if ("refused" in done) return tr(REFUSAL[done.refused]);
     await settleAgentItem(tx, m, form.get("agent_item"));
-    return null;
+    return { chapterId: m.chapterId, tell: done.tell };
   });
-  redirect(withQuery(back, result ? { error: result } : { notice: slug === "groups" ? tr("community.group_created_you_can_now_post_in") : tr("community.posted") }));
+  if (typeof result !== "string") await Promise.all(result.tell.map((id) => deliver(result.chapterId, id)));
+  redirect(withQuery(back, typeof result === "string" ? { error: result } : { notice: slug === "groups" ? tr("community.group_created_you_can_now_post_in") : tr("community.posted") }));
 }
 
 /**
@@ -79,20 +82,28 @@ export async function updateTopicAction(form: FormData) {
   if (!isUuid(id)) redirect("/community");
   const images = form.getAll("image").map(String).filter((v) => IMAGE_PATH.test(v)).slice(0, MAX_IMAGES);
   const saved = await asMember(async (tx, m) => {
-    const [row] = await tx<{ author_id: string; is_group: boolean }[]>`
-      update topics t set body_md = ${body}, title = case when t.title = '' then '' else ${title || tr("community.untitled")} end,
+    const [before] = await tx<{ body_md: string }[]>`select body_md from topics where chapter_id = ${m.chapterId} and id = ${id} and deleted_at is null`;
+    const named = await resolveMentions(tx, m.chapterId, m.personId, body);
+    const [row] = await tx<{ author_id: string; is_group: boolean; title: string; chapter_id: string; tell?: string[] }[]>`
+      update topics t set body_md = ${named.text}, title = case when t.title = '' then '' else ${title || tr("community.untitled")} end,
                           images = ${tx.json(images as never)}, updated_at = now()
       from spaces s
       where s.id = t.space_id and t.chapter_id = ${m.chapterId} and t.id = ${id} and t.deleted_at is null
         and (t.author_id = ${m.personId} or (${m.isAdmin} and s.slug = 'groups'))
         -- a forward, or a post with a photo, may have no words of its own; any other post needs some
         and (${body} <> '' or t.source_topic_id is not null or t.source_event_id is not null or (${images.length > 0} and s.slug <> 'groups'))
-      returning t.author_id, s.slug = 'groups' as is_group`;
+      returning t.author_id, s.slug = 'groups' as is_group, t.title, t.chapter_id`;
+    if (row) {
+      const already = mentionedIn(before?.body_md ?? "");
+      row.tell = named.ids.filter((p) => !already.includes(p));
+      for (const personId of row.tell) await addInboxItem(tx, { chapterId: m.chapterId, personId, kind: "mention", fromId: m.personId, title: row.title, link: back });
+    }
     if (row && row.author_id !== m.personId) {
       await audit(tx, { chapterId: m.chapterId, actorId: m.personId, actorKind: m.actorKind, action: "group.edited", target: id });
     }
     return row;
   });
+  if (saved) await Promise.all((saved.tell ?? []).map((p) => deliver(saved.chapter_id, p)));
   redirect(withQuery(back, saved ? { notice: saved.is_group ? tr("community.group_details_saved") : tr("common.saved") } : { error: tr("community.that_could_not_be_saved") }));
 }
 
@@ -101,15 +112,19 @@ export async function deleteTopicAction(form: FormData) {
   const tr = await getTr();
   const id = text(form, "id", 40);
   if (!isUuid(id)) redirect("/community");
-  await asMember(async (tx, m) => {
-    const [row] = await tx<{ author_id: string }[]>`
+  const removed = await asMember(async (tx, m) => {
+    const [row] = await tx<{ author_id: string; title: string; body_md: string }[]>`
       update topics set deleted_at = now()
       where chapter_id = ${m.chapterId} and id = ${id} and deleted_at is null and (author_id = ${m.personId} or ${m.isAdmin})
-      returning author_id`;
+      returning author_id, title, body_md`;
     if (row && row.author_id !== m.personId) {
       await audit(tx, { chapterId: m.chapterId, actorId: m.personId, actorKind: m.actorKind, action: "topic.deleted", target: id });
+      await addInboxItem(tx, { chapterId: m.chapterId, personId: row.author_id, kind: "notice", fromId: m.personId, fromAdmin: true, title: "post_removed", body: row.title || row.body_md.slice(0, 60), link: "/community/inbox" });
+      return { chapterId: m.chapterId, tell: row.author_id };
     }
+    return null;
   });
+  if (removed) await deliver(removed.chapterId, removed.tell);
   redirect(withQuery(backOf(form), { notice: tr("community.post_deleted") }));
 }
 
@@ -184,22 +199,14 @@ export async function createReplyAction(form: FormData) {
   const body = text(form, "body", 3000);
   const back = backOf(form);
   if ((!isUuid(topicId) && !isUuid(eventId)) || !body) redirect(withQuery(back, { error: tr("community.write_a_reply_first") }));
-  const error = await asMember(async (tx, m) => {
+  const result = await asMember(async (tx, m) => {
     const done = await writeReply(tx, m, { topicId: isUuid(topicId) ? topicId : null, eventId: isUuid(topicId) ? null : eventId, body });
     if ("refused" in done) return tr(REFUSAL[done.refused]);
     await settleAgentItem(tx, m, form.get("agent_item"));
-    return null;
+    return { chapterId: m.chapterId, tell: done.tell };
   });
-  if (!error) {
-    const ctx = await getContext();
-    const person = ctx?.session?.person;
-    if (ctx && person) {
-      await notifyReply({
-        chapterId: ctx.chapter.id, personId: person.id, replierName: person.name,
-        on: isUuid(topicId) ? { topicId } : { eventId },
-      });
-    }
-  }
+  const error = typeof result === "string" ? result : null;
+  if (typeof result !== "string") await Promise.all(result.tell.map((id) => deliver(result.chapterId, id)));
   redirect(withQuery(back, error ? { error } : {}));
 }
 
@@ -392,4 +399,28 @@ export async function openPreparedAction(form: FormData) {
     return `/admin/pages/${row.id}?from=${id}`;
   });
   redirect(to ?? withQuery("/community/waiting", { error: tr("community.this_item_has_already_been_dealt_with") }));
+}
+
+// ---------- the inbox: messages between members ----------
+
+/** One member writes to another. The receiver must accept messages, unless an admin of the chapter writes. */
+export async function sendMessageAction(form: FormData) {
+  const tr = await getTr();
+  const to = text(form, "to", 40);
+  if (!isUuid(to)) redirect("/community/members");
+  const back = `/community/members/${to}`;
+  const result = await asMember(async (tx, m) => ({ chapterId: m.chapterId, refused: await sendMessage(tx, m, to, text(form, "body", MESSAGE_MAX)) }));
+  if (result.refused) redirect(withQuery(back, { error: tr(MESSAGE_REFUSAL[result.refused]) }));
+  await deliver(result.chapterId, to);
+  redirect(withQuery(back, { notice: tr("inbox.message_sent") }));
+}
+
+/** Whether members may write to me, from the switch at the top of the inbox. */
+export async function setAllowMessagesAction(form: FormData) {
+  const tr = await getTr();
+  const allow = form.get("allow") === "on";
+  await asMember(async (_tx, m) => {
+    await db()`update persons set allow_messages = ${allow} where id = ${m.personId}`;
+  });
+  redirect(withQuery("/community/inbox", { notice: tr(allow ? "inbox.members_can_send_you_messages" : "inbox.you_do_not_accept_messages") }));
 }

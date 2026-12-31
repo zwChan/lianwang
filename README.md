@@ -9,7 +9,8 @@ Built for volunteer-run organisations: almost no running cost and nothing to mai
 
 - **A site per chapter**, chosen by hostname. Creating a chapter adds rows, not a deployment.
 - **A members-only community per chapter**: a feed, a forum with labels and search, introductions,
-  interest groups, events any member can organise, and a member list.
+  interest groups, events any member can organise, a member list, and an inbox for replies, mentions and messages
+  that sends at most one email until you look.
 - **A global community**: posts and events members chose to share with every chapter, with replies,
   forwarding into your own chapter, and announcements.
 - **Made for people who use AI assistants**: admins write pages and news with their own assistant,

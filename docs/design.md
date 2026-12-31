@@ -120,7 +120,7 @@ one optional link. The made-up alumni network asks for year of admission and maj
 a LinkedIn or personal link and a WeChat ID (optional). The required text fields are the
 line under a person's name wherever people are listed; everything optional sits in one folded
 section of the form. A person's values are kept in `persons.fields`, keyed by the field's id,
-so renaming a field keeps them. Removing a field deletes what people typed in it, so one added later under the same name starts empty. A short text holds up to 60 characters. There is no messaging, and email
+so renaming a field keeps them. Removing a field deletes what people typed in it, so one added later under the same name starts empty. A short text holds up to 60 characters. Messaging is one plain message at a time, with no conversations (see the inbox below), and email
 addresses are never shown to other members: a link or a handle someone chose to add is the
 only way to reach them.
 
@@ -146,7 +146,12 @@ another chapter also sees up to three upcoming events this chapter shared.
 | Events | Events, organised by any member. | All chapters |
 | Members | The member list, searchable by name, tag and the installation's short text fields, in this chapter or all. It shows up to 300 people; a search narrows it. | All chapters' members |
 
-- **Posts**: Markdown and up to nine photos, one level of replies. A post can be photos alone, with no text. Authors edit their own text and photos and delete their own; admins pin and delete. The author gets an email for each reply by someone else, as does an event's organiser, and can switch that off. A person can send 10 posts and 60 replies an hour. An admin can mute a member, who can then read and say they are going, but not post, reply, forward or organise events, in the chapter or through the global community.
+- **Posts**: Markdown and up to nine photos, one level of replies. A post can be photos alone, with no text. Authors edit their own text and photos and delete their own; admins pin and delete. A person can send 10 posts and 60 replies an hour. An admin can mute a member, who can then read and say they are going, but not post, reply, forward or organise events, in the chapter or through the global community.
+- **Inbox**: what is addressed to one person in a chapter lands in one place, with a count in the menu until they open it. Code decides what goes in: a reply to their post or under their event; a mention; a message; a notice from the site (an admin removed their post). It is a plain list, newest first, kept 90 days, with no state per item. The database shows a person only their own inbox, so nobody else, admins included, can read it.
+- **Mentions**: `@` and a member's name exactly as their profile shows it, in a post or a reply. On saving, a name that exactly one active member of the chapter has becomes a link to their profile, and they get an inbox item; any other name stays text. At most five people per post or reply, own chapter only. There is no picker. Editing a post tells only people newly named.
+- **Messages**: a member can send one plain text of up to 1,000 characters to another member of the same chapter who accepts messages. Accepting is on unless a person switches it off, at the top of their inbox or in their profile, and a profile says which it is. There are no conversations: an answer is another message. 20 a day per sender; a muted member cannot send. An admin can always write to a member of their chapter, marked as from an admin and logged (who to, never the words), for example to warn about posting too much.
+- **Reaching the person**: their own agent reads the inbox when it checks in, which counts as the person looking. Otherwise one email says how many things are waiting and names the first three, and **no further email is sent until they have looked**. The profile's switch turns that email off.
+- **A person's own agent's address**: a person may put the address of their own agent in their profile. It is shown on their profile to members of their chapters and given to those members' agents, so that agents can reach each other directly. The site only shows it and never calls it. It is not a way to reach the person: it reaches their agent, which decides what is worth passing on and when.
 - **Weekly email**: off unless a chapter's admin switches it on in settings. Once a week it sends each member the chapter's new posts (the five newest, and a count of the rest), the events added that week and the events in the next 14 days, as plain text with links, in the chapter's language. A week with no new post and no new event sends nothing. It holds only the chapter's own content, never another chapter's. A member switches it off in their profile, and every email says how. It is sent only where the installation runs the weekly job (see the runbook).
 - **Interest groups**: a group is its introduction post, created by any member. There is no group membership. A forum post can name one group, chosen in the post box or by posting from the group's page; it stays an ordinary forum post, shows the group as a link, and is listed on the group's page. Whoever started the group, and the chapter's admins, can change its name, introduction and pictures from Group settings (an admin's change is logged), can change who sees it in either direction, and can end it: its posts stay and it takes no new ones. In the global community a shared group lists its shared posts; members of other chapters reply but do not post into it.
 - **Events**: name, time and time zone, place, a one-line summary, details, who can see it, optional picture and optional sign-up link. An organiser who is not an admin can change a public event without taking it off the public site. Members say they are going and reply. Registration itself stays wherever that link leads.
@@ -248,7 +253,8 @@ checks for itself who is asking and what for. Table policies are never loosened.
 | Forward | A local post in a chapter the caller belongs to, pointing at shared content elsewhere. |
 | Narrow | A platform admin withdrawing a post from the global community, logged. |
 | Link title | The title and chapter of shared content, to anyone holding its link. Nothing else. |
-| Reply email | The address to notify about a reply. Only the server's email sender calls it. |
+| Inbox item for a reply | Adds an item to the inbox of a shared post's author, or a shared event's organiser, in their home chapter, and says whose it was so the server can deliver it. |
+| Messages sent today | How many messages the person has sent in this chapter in a day, which they cannot count themselves because they cannot read another person's inbox. |
 | Picture | Where an uploaded picture is stored, by its unguessable id, so a shared post's photos load on any chapter's site. |
 
 "An active member" includes a platform admin who belongs to no chapter.
@@ -336,6 +342,8 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 | Added languages in one table, cached like site addresses | An admin adds one without a release | Files only |
 | The sample sites and the main browser tests stay in Chinese, the company tests in English (28 December 2026) | Both built-in languages are then tested in a real browser on every change | Rewriting all sample content in English, which would leave Chinese untested |
 | An agent may act for its person when the person chooses that mode for a connection (30 December 2026) | The goal is that a member need not open the site; the assistant asks its person, and assistants ask before a tool that writes | Keeping "prepare, never send" as a limit with no choice; an agent deleting several things at once, or an event |
+| One inbox per person per chapter for replies, mentions, messages and notices; at most one email until they look; messages each person's choice (30 December 2026) | Most use is through a person's own agent, which reads one list; an email per event was too many; "no messaging" was too rigid | A notification list with state per item; conversations; building text messages, WeChat or Slack into the product; the site sending inbox items to a person's agent (held on 30 December 2026: agents can reach each other directly, so the site only shows the address); admins reading members' messages |
+| The site gives an agent plain facts and leaves the judgement to it (30 December 2026) | A person's agent is capable: told when its connection ends, it decides when to remind its person | Reminders and notices the site would have to time itself |
 | An agent prepares a language and the admin adds it | One rule for everything an agent does | Letting an agent save a language itself |
 
 ### Gaps
@@ -352,7 +360,8 @@ backups; moving it is a database restore, the same steps as recovery in the runb
 - A page's script cannot reach the site or its members' data, but it can still show misleading content or report visits to another website. That is visible (the log, the mark, the email to platform admins) but not prevented.
 - A script in one part of a page cannot reach another part when an embed sits between them, because each part is a frame of its own.
 - Unused columns are still in the database, for a later release to drop: `pages.blocks`, the four old profile columns on `persons` (`admission_year`, `major`, `link_url`, `wechat_id`) and `chapters.template`.
-- The reply-email doorway has no case in the isolation suite.
+- An edited post shows a mention as its link text in the edit box.
+- The old `reply_recipient` function is still in the database, unused, for a later release to drop.
 - The admin screens' tables show dates in the server's zone, not the chapter's, and the log shows only its latest 15 entries.
 - What the site says to an agent is written in English in the code.
 - A space cannot be deleted from the screen.

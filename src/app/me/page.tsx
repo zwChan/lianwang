@@ -33,6 +33,12 @@ export default async function Me({ searchParams }: { searchParams: Promise<Recor
         <form action={updateProfileAction} className="grid gap-3">
           <ProfileFields value={{ name: person.name, tags: person.tags, intro_md: person.intro_md, fields: person.fields }} />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="notify_replies" defaultChecked={person.notify_replies} />{tr("me.email_me_when_someone_replies_to_my")}</label>
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="allow_messages" defaultChecked={person.allow_messages} />{tr("me.members_may_send_me_messages")}</label>
+          <div>
+            <label className="label" htmlFor="agent_url">{tr("me.my_personal_agents_address")}</label>
+            <input id="agent_url" name="agent_url" type="url" className="input" defaultValue={person.agent_url ?? ""} placeholder="https://" maxLength={600} />
+            <p className="muted text-xs mt-1">{tr("me.what_arrives_in_your_inbox_is_sent_there")}</p>
+          </div>
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="notify_weekly" defaultChecked={person.notify_weekly} />{tr("me.send_me_the_weekly_email")}</label>
           <div><button className="btn" type="submit">{tr("common.save")}</button></div>
         </form>

@@ -10,12 +10,12 @@ import { isUuid } from "./community";
 import { REFUSAL, setGoing, writeEvent, writeReply, writeTopic, type Refusal, type Writer } from "./community-write";
 import type { Tx } from "./db";
 import { MAX_IMAGES } from "./limits";
-import { notifyReply } from "./notify";
+import { MESSAGE_REFUSAL, deliver, sendMessage } from "./inbox";
 import { invalidateSite } from "./site";
 import { isTimeZone, timeZoneOr } from "./timezones";
 
-export type Act = "post" | "reply" | "event" | "going" | "not_going" | "delete_post" | "delete_reply";
-const ACTS: Act[] = ["post", "reply", "event", "going", "not_going", "delete_post", "delete_reply"];
+export type Act = "post" | "reply" | "event" | "going" | "not_going" | "message" | "delete_post" | "delete_reply";
+const ACTS: Act[] = ["post", "reply", "event", "going", "not_going", "message", "delete_post", "delete_reply"];
 
 // What the site says to an agent is English (see the design's gaps).
 const refuse = (why: Refusal) => new AgentError(why.startsWith("too_many") ? 429 : why === "muted" ? 403 : 400, translate(DEFAULT_LANG, DEFAULT_TERMS, REFUSAL[why]));
@@ -33,7 +33,7 @@ async function logged<T extends { target: string }>(a: Agent, action: string, fn
   });
 }
 
-export async function act(a: Agent, body: unknown): Promise<{ done: string; id?: string; url?: string; note: string }> {
+export async function act(a: Agent, body: unknown): Promise<{ done: string; id?: string; url?: string; mentioned?: string[]; note: string }> {
   const b = (body && typeof body === "object" && !Array.isArray(body) ? body : {}) as Record<string, unknown>;
   const what = str(b.do, 20) as Act;
   if (a.mode !== "act") {
@@ -53,12 +53,13 @@ export async function act(a: Agent, body: unknown): Promise<{ done: string; id?:
       if (stored) images.push(stored);
     }
     const title = str(b.title, 100);
-    const { id } = await logged(a, "posted", async (tx, m) => {
+    const { id, tell, mentioned } = await logged(a, "posted", async (tx, m) => {
       const done = await writeTopic(tx, m, { space: str(b.section_id, 80) || "forum", title, body: str(b.text, 5000), images, audience: b.share === "chapter" ? "chapter" : null, label: null, group: isUuid(str(b.group_id, 40)) ? str(b.group_id, 40) : null });
       if ("refused" in done) throw refuse(done.refused);
-      return { id: done.id, target: title || done.id };
+      return { ...done, target: title || done.id };
     });
-    return { done: "posted", id, url: `${a.origin}/community/t/${id}`, note: said };
+    await Promise.all(tell.map((p) => deliver(a.chapter.id, p)));
+    return { done: "posted", id, url: `${a.origin}/community/t/${id}`, mentioned, note: said };
   }
 
   if (what === "reply") {
@@ -66,13 +67,13 @@ export async function act(a: Agent, body: unknown): Promise<{ done: string; id?:
     const eventId = !topicId && isUuid(str(b.event_id, 40)) ? str(b.event_id, 40) : null;
     const text = str(b.text, 3000);
     if (!text || (!topicId && !eventId)) throw new AgentError(400, "A reply needs \"text\" and either \"post_id\" or \"event_id\".");
-    const { id } = await logged(a, "replied", async (tx, m) => {
+    const { id, tell, mentioned } = await logged(a, "replied", async (tx, m) => {
       const done = await writeReply(tx, m, { topicId, eventId, body: text });
       if ("refused" in done) throw refuse(done.refused);
-      return { id: done.id, target: topicId ?? eventId! };
+      return { ...done, target: topicId ?? eventId! };
     });
-    await notifyReply({ chapterId: a.chapter.id, personId: a.person.id, replierName: a.person.name, on: topicId ? { topicId } : { eventId: eventId! } });
-    return { done: "replied", id, url: `${a.origin}/community/${topicId ? `t/${topicId}` : `e/${eventId}`}`, note: said };
+    await Promise.all(tell.map((p) => deliver(a.chapter.id, p)));
+    return { done: "replied", id, url: `${a.origin}/community/${topicId ? `t/${topicId}` : `e/${eventId}`}`, mentioned, note: said };
   }
 
   if (what === "event") {
@@ -94,6 +95,18 @@ export async function act(a: Agent, body: unknown): Promise<{ done: string; id?:
     });
     invalidateSite(a.chapter.id);
     return { done: "organised", id, url: `${a.origin}/community/e/${id}`, note: `${said} ${a.person.name} is marked as going.` };
+  }
+
+  if (what === "message") {
+    const to = str(b.to, 40);
+    if (!isUuid(to)) throw new AgentError(400, "\"to\" must be a member's id, as given with posts, replies and inbox items (\"author_id\", \"from_id\").");
+    await logged(a, "messaged", async (tx, m) => {
+      const refused = await sendMessage(tx, m, to, str(b.text, 1000));
+      if (refused) throw new AgentError(refused === "too_many_messages" ? 429 : 400, translate(DEFAULT_LANG, DEFAULT_TERMS, MESSAGE_REFUSAL[refused]));
+      return { target: to };
+    });
+    await deliver(a.chapter.id, to);
+    return { done: "sent the message", note: said };
   }
 
   const id = str(what === "going" || what === "not_going" ? b.event_id : b.id, 40);

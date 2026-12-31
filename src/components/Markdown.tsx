@@ -16,6 +16,8 @@ export function Markdown({ children }: { children: string }) {
             // Only a bare address is played in place; a link the writer gave words to stays a link.
             const video = href && children === href ? videoFor(href) : null;
             if (video) return <VideoTile href={href!} video={video} />;
+            // A mention: a member of this chapter, opened like any other page of the community.
+            if (href?.startsWith("/community/members/")) return <a href={href} className="mention">{children}</a>;
             return (
               <a href={href} target="_blank" rel="noopener noreferrer nofollow">
                 {children}

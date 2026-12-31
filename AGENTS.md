@@ -134,6 +134,10 @@ docs/            design.md (how it works, what was decided and what is missing; 
 - The weekly email (`src/lib/weekly.ts`, `/api/weekly`) is off unless a chapter's admin switches it on, holds only that
   chapter's own content, and sends nothing in a week with nothing new. The endpoint has no password, so it must
   only ever send what is already due.
+- The inbox (`src/lib/inbox.ts`) is the one place for what is addressed to a person: code adds the item inside the
+  transaction, and `deliver()` is called after it ends. Never send an email of its own for a reply, a mention or a message,
+  and never add a way to read someone else's inbox: the database refuses it (`own_inbox`), and counting what a person sent
+  goes through a doorway. A mention is a link in the text (`src/lib/mentions.ts`); nothing else is stored for it.
 - A chapter has two roles, member and admin. Nobody owns a chapter: admins are equals, any admin
   can make or unmake another, and nobody changes their own role (so a chapter always keeps one).
 - Members can do everything in their own community, including organising events. Keep admin-only

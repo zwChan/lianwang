@@ -95,7 +95,7 @@ test("a visitor who opens 校友社区 gets an introduction and a sign-in button
 test("a member signs in and lands on the feed, which opens with the welcome", async ({ browser }) => {
   const admin = await signedIn(browser, "bay", ADMIN);
   await expect(admin.getByRole("heading", { name: "动态" })).toBeVisible();
-  await expect(admin.getByRole("navigation", { name: "社区导航" }).getByRole("link")).toHaveText(["动态", "欢迎", "打个招呼", "论坛", "兴趣小组", "活动", "照片", "成员", "我的档案", "邀请校友", "连接 AI 助手", "全球校友社区"]);
+  await expect(admin.getByRole("navigation", { name: "社区导航" }).getByRole("link")).toHaveText(["动态", "欢迎", "打个招呼", "论坛", "兴趣小组", "活动", "照片", "成员", "收件箱", "我的档案", "邀请校友", "连接 AI 助手", "全球校友社区"]);
   await expect(admin.getByTestId("welcome-card")).toContainText("欢迎来到示例大学湾区校友会的校友社区");
   await expect(admin.getByRole("heading", { name: "新加入的校友" })).toBeVisible();
 });
@@ -587,7 +587,10 @@ test("a post can be labelled, found by filter and search, answered by email, and
   await expect(zhang.getByTestId("topic")).toHaveCount(1);
   await expect(zhang.getByTestId("topic")).toContainText("求租 Sunnyvale 单间");
 
-  // Someone replies; the author gets one email with a link, and the replier gets none.
+  // Someone replies. The author has looked at their inbox, so they get one email; a second reply sends no second
+  // email until they look again. The replier gets none.
+  const inbox = await zhang.context().newPage();
+  await inbox.goto(site("bay", "/community/inbox"));
   const admin = await signedIn(browser, "bay", ADMIN);
   await admin.goto(site("bay", "/community/s/forum"));
   await admin.getByTestId("topic").filter({ hasText: "求租 Sunnyvale" }).getByRole("link", { name: "回复" }).click();
@@ -596,9 +599,26 @@ test("a post can be labelled, found by filter and search, answered by email, and
   await admin.getByRole("button", { name: "回复" }).click();
   await expect(admin.getByTestId("replies")).toContainText("我室友正好要搬走");
   const mail = lastMail(NEWCOMER, before);
-  expect(mail?.subject).toBe("平台管理员 回复了「求租 Sunnyvale 单间，二月入住」");
-  expect(mail?.text).toMatch(/http:\/\/bay\.lianwang\.localhost:\d+\/community\/t\/[0-9a-f-]{36}/); // answered in the author's own chapter, so the link opens there
+  expect(mail?.subject).toBe("示例大学湾区校友会有 1 条内容等你查看");
+  expect(mail?.text).toContain("平台管理员 回复了“求租 Sunnyvale 单间，二月入住”");
+  expect(mail?.text).toMatch(/http:\/\/bay\.lianwang\.localhost:\d+\/community\/inbox/);
   expect(lastMail(ADMIN, before)).toBeUndefined();
+  const again = mark();
+  await admin.getByLabel("回复内容").fill("周末可以看房。");
+  await admin.getByRole("button", { name: "回复" }).click();
+  await expect(admin.getByTestId("replies")).toContainText("周末可以看房");
+  expect(lastMail(NEWCOMER, again)).toBeUndefined();
+
+  // Both are in the author's inbox, counted in the menu until they open it.
+  await inbox.goto(site("bay", "/community"));
+  await expect(inbox.getByRole("navigation", { name: "社区导航" }).getByRole("link", { name: "收件箱（2）" })).toBeVisible();
+  await inbox.goto(site("bay", "/community/inbox"));
+  const waiting = inbox.getByTestId("inbox").getByRole("listitem").filter({ hasText: "平台管理员 回复了“求租 Sunnyvale 单间，二月入住”" });
+  await expect(waiting).toHaveCount(2);
+  await waiting.first().getByRole("link").click();
+  await expect(inbox.getByTestId("replies")).toContainText("周末可以看房");
+  await expect(inbox.getByRole("navigation", { name: "社区导航" }).getByRole("link", { name: "收件箱", exact: true })).toBeVisible();
+  await inbox.close();
 
   // The author marks it done.
   await zhang.getByTestId("topic").getByRole("link", { name: "求租 Sunnyvale 单间，二月入住" }).click();
@@ -1862,4 +1882,104 @@ test("an agent that may act posts with a picture, replies, organises, attends an
   expect(tools.find((t) => t.name === "delete_post")!.annotations.destructiveHint).toBe(true);
   const said = await rpc("tools/call", { name: "attend", arguments: { event_id: organised.id, going: false } });
   expect(said.result.content[0].text).toContain("not_going");
+});
+
+test("the inbox: a mention, a message, an admin's removal, and an agent that reads it for its person", async ({ browser }) => {
+  const admin = await signedIn(browser, "bay", ADMIN);
+  const member = await signedIn(browser, "bay", MED_ADMIN);
+  await admin.goto(site("bay", "/community/inbox")); // looked, so the next thing sends one email
+
+  // A member names the admin in a post. Only an exact name of one member becomes a link.
+  await member.goto(site("bay", "/community"));
+  await member.getByRole("button", { name: "发个帖子…" }).click();
+  const composer = member.getByTestId("composer");
+  await expect(composer).toContainText("写 @ 加校友的名字，可以提醒对方。");
+  await composer.getByLabel("标题").fill("周六谁开车");
+  await composer.getByLabel("正文").fill("@平台管理员 你周六开车吗？@查无此人 也问一下。");
+  let skip = mark();
+  await composer.getByRole("button", { name: "发布" }).click();
+  await expect(member.getByRole("status")).toHaveText("已发布。");
+  const post = member.getByTestId("topic").filter({ hasText: "周六谁开车" });
+  await expect(post).toContainText("@查无此人 也问一下。");
+  const named = post.getByRole("link", { name: "@平台管理员" });
+  const adminId = (await named.getAttribute("href"))!.match(/^\/community\/members\/([0-9a-f-]{36})$/)![1];
+  const mail = lastMail(ADMIN, skip)!;
+  expect(mail.subject).toBe("示例大学湾区校友会有 1 条内容等你查看");
+  expect(mail.text).toContain("医学院管理员 在“周六谁开车”里提到了你");
+
+  // The mention opens the profile, which says the admin accepts messages; one is sent, and no second email goes out.
+  await named.click();
+  await expect(member).toHaveURL(new RegExp(`/community/members/${adminId}$`));
+  skip = mark();
+  await member.getByLabel("发私信").fill("周六早上八点，停车场见。");
+  await member.getByRole("button", { name: "发送" }).click();
+  await expect(member.getByRole("status")).toHaveText("私信已发送。");
+  expect(lastMail(ADMIN, skip)).toBeUndefined();
+
+  // The admin's own agent reads the inbox: both are there, with who sent them, and that counts as looking.
+  const link = await connect(admin, "bay", "收件助手", "act");
+  type Item = { kind: string; says: string; from: string; from_id: string; message?: string; url: string };
+  const items = JSON.parse((await ask(admin, `${link}/inbox`)).text) as Item[];
+  expect(items.slice(0, 2).map((i) => i.kind)).toEqual(["message", "mention"]);
+  expect(items[0]).toMatchObject({ from: "医学院管理员", message: "周六早上八点，停车场见。" });
+  expect(items[1].url).toMatch(/\/community\/t\/[0-9a-f-]{36}$/);
+  expect(JSON.parse((await ask(admin, `${link}/inbox?since=${encodeURIComponent(new Date().toISOString())}`)).text)).toEqual([]);
+  await admin.goto(site("bay", "/community"));
+  await expect(admin.getByRole("navigation", { name: "社区导航" }).getByRole("link", { name: "收件箱", exact: true })).toBeVisible();
+
+  // The agent answers for its person: a message back, and a reply that names the member.
+  const act = async (body: Record<string, unknown>) => {
+    const res = await ask(admin, `${link}/act`, { method: "POST", body });
+    return { status: res.status, ...(JSON.parse(res.text) as { mentioned?: string[]; error?: string }) };
+  };
+  expect((await act({ do: "message", to: items[0].from_id, text: "好的，八点见。" })).status).toBe(201);
+  expect((await act({ do: "message", to: adminId, text: "给自己" })).status).toBe(400);
+  const postId = items[1].url.split("/").pop();
+  expect(await act({ do: "reply", post_id: postId, text: "@医学院管理员 我开车。" })).toMatchObject({ status: 201, mentioned: [] }); // the post's author is told of the reply, once
+  await member.goto(site("bay", "/community/inbox"));
+  const theirs = member.getByTestId("inbox").getByRole("listitem");
+  await expect(theirs.filter({ hasText: "管理员 平台管理员 给你发了一条私信" })).toContainText("好的，八点见。");
+  await expect(theirs.filter({ hasText: "平台管理员 回复了“周六谁开车”" })).toHaveCount(1);
+  await expect(theirs.filter({ hasText: "提到了你" }).filter({ hasText: "周六谁开车" })).toHaveCount(0);
+
+  // The member stops messages at the top of the inbox. Others see that; an admin can still write.
+  await member.getByTestId("messages-switch").getByRole("button", { name: "不再接收私信" }).click();
+  await expect(member.getByTestId("messages-switch")).toContainText("你不接收私信");
+  const memberId = items[0].from_id;
+  const newcomer = await signedIn(browser, "bay", NEWCOMER);
+  await newcomer.goto(site("bay", `/community/members/${memberId}`));
+  await expect(newcomer.getByTestId("no-messages")).toHaveText("对方不接收私信。");
+  await expect(newcomer.getByTestId("message-form")).toHaveCount(0);
+  await admin.goto(site("bay", `/community/members/${memberId}`));
+  await admin.getByLabel("以管理员身份发私信").fill("最近帖子有点多，注意一下。");
+  await admin.getByRole("button", { name: "发送" }).click();
+  await expect(admin.getByRole("status")).toHaveText("私信已发送。");
+
+  // An admin removes the member's post, and the member is told which.
+  await admin.goto(items[1].url);
+  await admin.getByRole("button", { name: "删除", exact: true }).first().click();
+  await admin.getByRole("button", { name: "确认删除" }).click();
+  await expect(admin.getByRole("status")).toHaveText("帖子已删除。");
+  await member.goto(site("bay", "/community/inbox"));
+  await expect(member.getByTestId("inbox")).toContainText("最近帖子有点多，注意一下。");
+  await expect(member.getByTestId("inbox")).toContainText("管理员删除了你的帖子“周六谁开车”");
+
+  // A person can publish their own agent's address. The site only shows it: on their profile, and to other members' agents.
+  await admin.goto(site("bay", "/me"));
+  const save = admin.locator("form", { has: admin.locator("#agent_url") }).getByRole("button", { name: "保存" });
+  await admin.locator("#agent_url").fill("http://agent.example.org/admin");
+  await save.click();
+  await expect(admin.locator(".notice-err")).toContainText("地址必须以 https:// 开头");
+  await admin.locator("#agent_url").fill("https://agent.example.org/admin");
+  await save.click();
+  await expect(admin.getByRole("status")).toBeVisible();
+  await newcomer.goto(site("bay", `/community/members/${adminId}`));
+  await expect(newcomer.getByTestId("agent-address")).toContainText("https://agent.example.org/admin");
+  expect(JSON.parse((await ask(admin, `${link}/members/${adminId}`)).text)).toMatchObject({ name: "平台管理员", accepts_messages: true, agent_address: "https://agent.example.org/admin" });
+  expect(JSON.parse((await ask(admin, `${link}/members/${memberId}`)).text)).toMatchObject({ accepts_messages: false, agent_address: null });
+
+  // The agent is given the plain facts about its own connection, such as when it ends.
+  const connection = JSON.parse((await ask(admin, `${link}/connection`)).text) as { mode: string; ends_at: string; renew_at: string };
+  expect(connection).toMatchObject({ mode: "act", renew_at: site("bay", "/me/agents") });
+  expect(Date.parse(connection.ends_at)).toBeGreaterThan(Date.now() + 29 * 86400000);
 });

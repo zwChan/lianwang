@@ -3,6 +3,8 @@
 import { msg } from "@/i18n";
 import type { Tx } from "./db";
 import { listGroups } from "./community";
+import { addInboxItem } from "./inbox";
+import { resolveMentions } from "./mentions";
 
 const TOPICS_PER_HOUR = 10;
 const REPLIES_PER_HOUR = 60;
@@ -23,7 +25,15 @@ export const REFUSAL = {
   no_event: msg("community.that_event_no_longer_exists"),
 } as const;
 export type Refusal = keyof typeof REFUSAL;
-export type Written = { id: string } | { refused: Refusal };
+/** `tell`: the people who now have something in their inbox, to deliver to once the transaction has ended. */
+export type Written = { id: string; tell: string[]; mentioned: string[] } | { refused: Refusal };
+
+/** One inbox item for each person newly named in a post or reply, and who they are. */
+async function tellMentioned(tx: Tx, m: Writer, ids: string[], about: { title: string; link: string }): Promise<{ tell: string[]; mentioned: string[] }> {
+  for (const personId of ids) await addInboxItem(tx, { chapterId: m.chapterId, personId, kind: "mention", fromId: m.personId, title: about.title, link: about.link });
+  const names = ids.length ? await tx<{ name: string }[]>`select name from persons where id in ${tx(ids)}` : [];
+  return { tell: ids, mentioned: names.map((n) => n.name) };
+}
 
 export type TopicInput = {
   space: string; title: string; body: string; images: string[];
@@ -48,11 +58,12 @@ export async function writeTopic(tx: Tx, m: Writer, t: TopicInput): Promise<Writ
   // Only a forum post can belong to a group. The database checks the group is one of this chapter's.
   const group = t.space === "forum" ? t.group : null;
   if (group && !(await listGroups(tx, m.chapterId)).some((g) => g.id === group)) return { refused: "group_ended" };
+  const named = await resolveMentions(tx, m.chapterId, m.personId, t.body);
   const [row] = await tx<{ id: string }[]>`
     insert into topics (chapter_id, space_id, author_id, title, body_md, images, audience, label, group_id)
-    values (${m.chapterId}, ${space.id}, ${m.personId}, ${space.with_title ? t.title : ""}, ${t.body}, ${tx.json(t.images as never)}, ${audience}, ${t.label}, ${group})
+    values (${m.chapterId}, ${space.id}, ${m.personId}, ${space.with_title ? t.title : ""}, ${named.text}, ${tx.json(t.images as never)}, ${audience}, ${t.label}, ${group})
     returning id`;
-  return { id: row.id };
+  return { id: row.id, ...(await tellMentioned(tx, m, named.ids, { title: space.with_title ? t.title : "", link: `/community/t/${row.id}` })) };
 }
 
 export async function writeReply(tx: Tx, m: Writer, r: { topicId: string | null; eventId: string | null; body: string }): Promise<Written> {
@@ -60,16 +71,19 @@ export async function writeReply(tx: Tx, m: Writer, r: { topicId: string | null;
     select count(*)::int as n from replies where chapter_id = ${m.chapterId} and author_id = ${m.personId} and created_at > now() - interval '1 hour'`;
   if (m.muted) return { refused: "muted" };
   if (n >= REPLIES_PER_HOUR) return { refused: "too_many_replies" };
-  if (r.topicId) {
-    const [t] = await tx`update topics set last_activity_at = now() where chapter_id = ${m.chapterId} and id = ${r.topicId} and deleted_at is null returning id`;
-    if (!t) return { refused: "no_post" };
-    const [row] = await tx<{ id: string }[]>`insert into replies (chapter_id, topic_id, author_id, body_md) values (${m.chapterId}, ${r.topicId}, ${m.personId}, ${r.body}) returning id`;
-    return { id: row.id };
-  }
-  const [e] = await tx`select id from events where chapter_id = ${m.chapterId} and id = ${r.eventId}`;
-  if (!e) return { refused: "no_event" };
-  const [row] = await tx<{ id: string }[]>`insert into replies (chapter_id, event_id, author_id, body_md) values (${m.chapterId}, ${r.eventId}, ${m.personId}, ${r.body}) returning id`;
-  return { id: row.id };
+  const [on] = r.topicId
+    ? await tx<{ owner: string | null; title: string }[]>`update topics set last_activity_at = now() where chapter_id = ${m.chapterId} and id = ${r.topicId} and deleted_at is null returning author_id as owner, title`
+    : await tx<{ owner: string | null; title: string }[]>`select created_by as owner, title from events where chapter_id = ${m.chapterId} and id = ${r.eventId}`;
+  if (!on) return { refused: r.topicId ? "no_post" : "no_event" };
+  const named = await resolveMentions(tx, m.chapterId, m.personId, r.body);
+  const [row] = await tx<{ id: string }[]>`
+    insert into replies (chapter_id, topic_id, event_id, author_id, body_md) values (${m.chapterId}, ${r.topicId}, ${r.topicId ? null : r.eventId}, ${m.personId}, ${named.text}) returning id`;
+  const about = { title: on.title, link: r.topicId ? `/community/t/${r.topicId}` : `/community/e/${r.eventId}` };
+  // Whoever wrote the post, or organises the event, is told of the reply; naming them as well tells them nothing more.
+  const owner = on.owner && on.owner !== m.personId ? on.owner : null;
+  if (owner) await addInboxItem(tx, { chapterId: m.chapterId, personId: owner, kind: "reply", fromId: m.personId, ...about });
+  const told = await tellMentioned(tx, m, named.ids.filter((id) => id !== owner), about);
+  return { id: row.id, tell: [...(owner ? [owner] : []), ...told.tell], mentioned: told.mentioned };
 }
 
 export type EventInput = {
@@ -89,7 +103,7 @@ export async function writeEvent(tx: Tx, m: Writer, f: EventInput): Promise<Writ
     returning id`;
   // The organiser is going, naturally.
   await tx`insert into event_attendees (chapter_id, event_id, person_id) values (${m.chapterId}, ${row.id}, ${m.personId})`;
-  return { id: row.id };
+  return { id: row.id, tell: [], mentioned: [] };
 }
 
 /** Says the member is going to one of this chapter's events, or no longer is. False when there is no such event. */
