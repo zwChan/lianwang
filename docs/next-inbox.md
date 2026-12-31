@@ -1,6 +1,6 @@
 # Next: an inbox, mentions, messages, and a personal agent's address
 
-Status: **design, waiting for approval** (30 December 2026, second version). Nothing here is built.
+Status: **approved 30 December 2026** (second version, with the answers below). Being built.
 When built, this page is folded into [`design.md`](design.md) and [`agent-access.md`](agent-access.md) and removed.
 
 ## Goal
@@ -142,8 +142,9 @@ email is sent; an agent's `inbox` request lists them and no email follows (J3, J
 
 The design said "no messaging". It becomes each person's choice, kept as small as a message can be.
 
-1. **Off unless I switch it on**: "Members of this chapter may send me a message". A member's
-   profile shows "Send a message" only when they allow it.
+1. **On unless I switch it off**: "Members of this chapter may send me a message". The switch is in
+   two places a person will find: at the top of their inbox, and in their profile. A member's profile shows
+   "Send a message" when they accept messages, and says plainly that they do not when they do not.
 2. **A message is one plain text, up to 1,000 characters, to one person**, in the same chapter.
    It becomes an inbox item. There is no conversation: an answer is another message, to someone who allows it.
 3. **Limits:** 20 messages a day per sender; a muted member cannot send; I can switch messages off at any time.
@@ -154,8 +155,8 @@ The design said "no messaging". It becomes each person's choice, kept as small a
 6. **Agents:** an agent that may act sends one with `{"do": "message", "to": "<member id>", "text": "…"}`,
    after asking its person; an agent on any mode reads them in the inbox.
 
-*Shown working when:* A cannot message B until B switches it on; then A's message is in B's inbox
-and nowhere an admin can see; the 21st message in a day is refused; an admin's message arrives
+*Shown working when:* A's message is in B's inbox and nowhere an admin can see; B switches messages off, and B's profile
+then says so and A cannot send; the 21st message in a day is refused; an admin's message arrives
 with B's switch off (J5).
 
 ## End-to-end test
@@ -207,8 +208,9 @@ Each slice works without the next.
 5. Notices from the site.
 6. Messages, and an admin's message.
 
-## Open questions
+## Decided with the user, 30 December 2026
 
-1. Messages off unless a person switches them on (recommended), or on unless they switch them off?
-2. Should an agent reading the inbox count as the person looking (recommended: yes), or only the site and an accepted delivery?
-3. Is it right that admins cannot read members' messages? It keeps them private, and leaves moderation to the receiver's word and muting.
+1. Messages are on unless a person switches them off, and others can see which it is.
+2. An agent reading the inbox counts as the person looking.
+3. Admins cannot read members' messages. An admin can send one to any member of their chapter, for example a warning about posting too much.
+4. Left for later: a notice that a connection is about to end (the site has no clock of its own; the agent already tells its person).
