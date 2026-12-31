@@ -62,6 +62,8 @@ Deleting takes one id of the person's own post or reply; there is no way to name
 A picture is the address of an image on the web, which the site fetches (https only, public addresses only, 8 MB, ten seconds), or the image
 itself sent to `/agent/<key>/picture`; either is stored like an upload. A video is a link in the text.
 
+**The inbox.** `GET /agent/<key>/inbox` (the `inbox` tool) lists what is addressed to the agent's person: replies to their posts, mentions, messages and notices, each with who it is from and a link. An agent on any mode can read it, and reading counts as the person having looked, so no email follows for what the agent already holds. Posts, replies and inbox items carry the writer's id, which is what a message is addressed to. An agent names a member by writing `@` and their name in a post or reply; the answer lists who was told.
+
 **Review and send.** Whatever an agent prepares waits in Waiting for me. A mark with the number waiting
 shows in the community menu; no email is sent. Opening an item shows it in the ordinary form for
 its kind, already filled in. The person changes what they like and sends it with the same button,
@@ -75,7 +77,7 @@ the same rules and the same limits as if they had typed it. Or they discard it.
 |---|---|---|
 | Coming events the member can see, in their chapter and shared by others | A post, with pictures in act mode | Do anything its mode does not allow |
 | Posts in their chapter, with replies | A reply to a post or event of their chapter | Read contact details or the member list |
-| The chapter's news (title and summary) and public pages | An event | Delete anything but one own post or reply; moderate or invite |
+| The chapter's news (title and summary) and public pages; its person's inbox | An event; in act mode, one message to a member who accepts them | Delete anything but one own post or reply; moderate or invite |
 | What it has prepared that is still waiting | "I'm going" to an event | Act in another chapter |
 
 **An admin's agent, in addition**
@@ -160,6 +162,5 @@ actions, which mark it done in the same transaction.
 - An agent cannot read or reply to posts that other chapters shared. It can read events they shared, but prepare a reply or "I'm going" only for its own chapter's events.
 - Events and posts have no "changed at" time, so `since` on events means "added since", and an
   edited event is not reported again.
-- No notice other than the mark in the menu.
 - A real assistant has prepared languages through a connection; nobody has yet tried everyday use with a
   common assistant product. The tests send plain requests.

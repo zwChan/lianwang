@@ -32,6 +32,7 @@ const FIXTURES: Record<string, (chapterId: string) => Record<string, unknown>> =
   topics: (c) => ({ chapter_id: c, space_id: ids[c].space, author_id: person, body_md: "x" }),
   replies: (c) => ({ chapter_id: c, topic_id: ids[c].topic, author_id: person, body_md: "x" }),
   event_attendees: (c) => ({ chapter_id: c, event_id: ids[c].event, person_id: outsider }),
+  inbox_items: (c) => ({ chapter_id: c, person_id: person, kind: "notice" }),
 };
 
 /** Rows the fixtures above point at: one space, post and event in each chapter. */
@@ -129,7 +130,8 @@ describe("acting as 示例大学湾区校友会 against 示例大学医学院湾
     for (const t of tables) {
       const seen = await as({ chapterId: bay }, (tx) => tx`select count(*)::int as n from ${tx(t)} where chapter_id = ${med}`);
       expect(seen[0].n, `${t}: read across chapters`).toBe(0);
-      const [{ n: all }] = await as({ chapterId: bay }, (tx) => tx`select count(*)::int as n from ${tx(t)}`);
+      // An inbox is shown only to its person, so that table is read as the person its rows belong to.
+      const [{ n: all }] = await as({ chapterId: bay, personId: person }, (tx) => tx`select count(*)::int as n from ${tx(t)}`);
       const [{ n: own }] = await owner`select count(*)::int as n from ${owner(t)} where chapter_id = ${bay}`;
       expect(all, `${t}: an unfiltered query must return only this chapter's rows`).toBe(own);
     }
@@ -195,6 +197,31 @@ describe("memberships and the directory", () => {
     const support = await as({ chapterId: bay, personId: outsider }, (tx) => tx`select * from directory_memberships()`);
     await owner`delete from platform_admins where person_id = ${outsider}`;
     expect(support.length).toBe(member.length);
+  });
+});
+
+describe("the inbox", () => {
+  it("shows a person only their own items, even to another member of the same chapter", async () => {
+    await owner`insert into memberships (chapter_id, person_id) values (${bay}, ${outsider}) on conflict do nothing`;
+    await as({ chapterId: bay, personId: outsider }, async (tx) => {
+      // A neighbour can leave something for them, and cannot read it back.
+      await tx`insert into inbox_items (chapter_id, person_id, kind, from_person_id, body) values (${bay}, ${person}, 'message', ${outsider}, 'private words')`;
+      expect(await tx`select 1 from inbox_items where chapter_id = ${bay} and person_id = ${person}`).toHaveLength(0);
+      expect((await tx<{ n: number }[]>`select inbox_sent_today() as n`)[0].n).toBe(1);
+    });
+    await owner`insert into inbox_items (chapter_id, person_id, kind, body) values (${bay}, ${person}, 'message', 'for the person')`;
+    expect(await as({ chapterId: bay, personId: outsider }, (tx) => tx`select 1 from inbox_items`)).toHaveLength(0);
+    expect((await as({ chapterId: bay, personId: person }, (tx) => tx`select 1 from inbox_items where body = 'for the person'`))).toHaveLength(1);
+    await owner`delete from memberships where chapter_id = ${bay} and person_id = ${outsider}`;
+  });
+
+  it("tells the author of a shared post about a reply from another chapter, and nobody about a post that is not shared", async () => {
+    const reply = (topic: string) => as({ chapterId: med, personId: outsider }, (tx) => tx<{ chapter_id: string; person_id: string }[]>`select * from inbox_reply_item(${topic}, null)`);
+    await owner`insert into memberships (chapter_id, person_id) values (${med}, ${outsider}) on conflict do nothing`;
+    expect(await reply(ids[bay].shared)).toEqual([{ chapter_id: bay, person_id: person }]);
+    expect(await reply(ids[bay].topic)).toEqual([]);
+    await owner`delete from memberships where chapter_id = ${med} and person_id = ${outsider}`;
+    expect(await reply(ids[bay].shared)).toEqual([]); // not an active member of any chapter
   });
 });
 

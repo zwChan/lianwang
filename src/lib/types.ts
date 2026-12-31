@@ -41,6 +41,10 @@ export type Person = {
   fields: Record<string, string>;
   notify_replies: boolean;
   notify_weekly: boolean;
+  /** Members of a chapter they belong to may send them a message. */
+  allow_messages: boolean;
+  /** Where what arrives in their inbox is sent: their personal agent's address. */
+  agent_url: string | null;
   /** Chapters this person turned off in the global community. Empty means all are shown. */
   hidden_chapters: string[];
   tags: string[];

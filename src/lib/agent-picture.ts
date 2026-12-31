@@ -1,26 +1,14 @@
 // Pictures an agent adds: the image itself, or the address of one on the web, which the
 // site fetches. Fetching for a stranger must never reach a private network, so the address
 // must be https and every address its name resolves to must be a public one.
-import { lookup } from "node:dns";
-import { request } from "node:https";
-import { BlockList, isIP } from "node:net";
 import { AgentError, as, type Agent } from "./agent";
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_MB } from "./limits";
+import { OutboundError, send } from "./outbound";
 import { putObject } from "./storage";
 
+export { isPublicAddress } from "./outbound";
+
 const PICTURES_PER_HOUR = 30;
-
-const PRIVATE = new BlockList();
-for (const [net, bits] of [["0.0.0.0", 8], ["10.0.0.0", 8], ["100.64.0.0", 10], ["127.0.0.0", 8], ["169.254.0.0", 16], ["172.16.0.0", 12],
-  ["192.0.0.0", 24], ["192.168.0.0", 16], ["198.18.0.0", 15], ["224.0.0.0", 3]] as const) PRIVATE.addSubnet(net, bits, "ipv4");
-for (const [net, bits] of [["::", 127], ["64:ff9b::", 96], ["fc00::", 7], ["fe80::", 10], ["ff00::", 8]] as const) PRIVATE.addSubnet(net, bits, "ipv6");
-
-export function isPublicAddress(address: string): boolean {
-  const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
-  const ip = mapped ? mapped[1] : address;
-  const family = isIP(ip);
-  return family !== 0 && !PRIVATE.check(ip, family === 6 ? "ipv6" : "ipv4");
-}
 
 /** The kind of picture these bytes are, read from the bytes themselves and never from what the sender says. */
 export function pictureType(b: Uint8Array): { type: string; ext: string } | null {
@@ -34,49 +22,19 @@ export function pictureType(b: Uint8Array): { type: string; ext: string } | null
 
 const tooBig = () => new AgentError(400, `A picture can be at most ${MAX_UPLOAD_MB} MB.`);
 
-function get(url: URL): Promise<{ status: number; location?: string; body: Uint8Array }> {
-  if (url.protocol !== "https:" || url.username || url.password) throw new AgentError(400, "A picture's address must start with https:// and carry no sign-in.");
-  if (isIP(url.hostname.replace(/^\[|\]$/g, "")) && !isPublicAddress(url.hostname.replace(/^\[|\]$/g, ""))) throw new AgentError(400, "That address is not on the public internet.");
-  return new Promise((resolve, reject) => {
-    const req = request(url, {
-      method: "GET", timeout: 10_000, headers: { Accept: "image/*", "User-Agent": "lianwang-picture-fetch" },
-      // Checked at the moment of connecting, so a name cannot answer with a public address first and a private one after.
-      lookup: (host, options, done) => lookup(host, { ...options, all: true }, (err, found) => {
-        const list = Array.isArray(found) ? found : [];
-        if (err || list.length === 0 || !list.every((a) => isPublicAddress(a.address))) return done(err ?? new Error("not public"), [] as never, 0);
-        (done as (e: null, a: unknown, f?: number) => void)(null, options.all ? list : list[0].address, list[0].family);
-      }),
-    }, (res) => {
-      const chunks: Buffer[] = [];
-      let size = 0;
-      res.on("data", (c: Buffer) => {
-        size += c.length;
-        if (size > MAX_UPLOAD_BYTES) { req.destroy(); reject(tooBig()); } else chunks.push(c);
-      });
-      res.on("end", () => resolve({ status: res.statusCode ?? 0, location: res.headers.location, body: new Uint8Array(Buffer.concat(chunks)) }));
-      res.on("error", reject);
-    });
-    req.on("timeout", () => req.destroy(new Error("timeout")));
-    req.on("error", reject);
-    req.end();
-  });
-}
-
 /** Fetches a picture from a public https address, following one redirect. */
 export async function fetchPicture(address: string): Promise<Uint8Array> {
-  let url: URL;
+  const get = (to: string | URL) => send(to, { accept: "image/*", seconds: 10, maxBytes: MAX_UPLOAD_BYTES });
   try {
-    url = new URL(address);
-  } catch {
-    throw new AgentError(400, "A picture must be the address of an image, starting with https://.");
-  }
-  try {
-    let res = await get(url);
-    if (res.status >= 300 && res.status < 400 && res.location) res = await get(new URL(res.location, url));
+    let res = await get(address);
+    if (res.status >= 300 && res.status < 400 && res.location) res = await get(new URL(res.location, address));
     if (res.status !== 200) throw new AgentError(400, `The picture's address answered ${res.status}. Give an address that returns the image itself.`);
     return res.body;
   } catch (e) {
     if (e instanceof AgentError) throw e;
+    const why = e instanceof OutboundError ? e.why : "failed";
+    if (why === "too_big") throw tooBig();
+    if (why === "not_https") throw new AgentError(400, "A picture must be the address of an image, starting with https:// and carrying no sign-in.");
     throw new AgentError(400, "The picture could not be fetched. Its address must be on the public internet and answer within ten seconds.");
   }
 }

@@ -1,3 +1,4 @@
+import { unseenCount } from "@/lib/inbox";
 import { tr } from "@/i18n";
 import type { ReactNode } from "react";
 import { withContext } from "@/lib/db";
@@ -19,7 +20,8 @@ function Frame({ items, children }: { items: NavItem[]; children: ReactNode }) {
 
 /** A chapter's signed-in frame: its spaces on the left, the page on the right. */
 export async function CommunityShell({ chapterId, personId, children }: { chapterId: string; personId: string; children: ReactNode }) {
-  const { spaces, waiting } = await withContext({ chapterId, personId }, async (tx) => ({
+  const { spaces, waiting, unseen } = await withContext({ chapterId, personId }, async (tx) => ({
+    unseen: await unseenCount(tx, chapterId, personId),
     spaces: await listSpaces(tx, chapterId),
     waiting: (await tx<{ n: number }[]>`select count(*)::int as n from agent_items where chapter_id = ${chapterId} and person_id = ${personId} and status = 'waiting'`)[0].n,
   }));
@@ -34,6 +36,7 @@ export async function CommunityShell({ chapterId, personId, children }: { chapte
     ] : [])]),
     // Shown only while something an AI agent prepared is waiting, with the number waiting.
     ...(waiting > 0 ? [{ href: "/community/waiting", label: tr("community.waiting_for_me_3", [waiting]), icon: <Icon name="pin" />, group: "me" }] : []),
+    { href: "/community/inbox", label: unseen > 0 ? tr("inbox.inbox_with_count", [unseen]) : tr("inbox.inbox"), icon: <Icon name="pin" />, group: "me" },
     { href: "/me", label: tr("common.my_profile"), icon: <Icon name="me" />, group: "me" },
     { href: "/me/invite", label: tr("common.invite_members"), icon: <Icon name="invite" />, group: "me" },
     { href: "/me/agents", label: tr("common.connect_an_ai_assistant"), icon: <Icon name="globe" />, group: "me" },

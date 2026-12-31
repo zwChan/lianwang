@@ -8,7 +8,7 @@ import { db, withContext, type Tx } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { safeNext, withQuery } from "@/lib/guard";
 import { isUuid } from "@/lib/community";
-import { notifyReply } from "@/lib/notify";
+import { deliver } from "@/lib/inbox";
 import { listChapters } from "@/lib/tenant";
 import { networkViewer } from "./member";
 
@@ -35,24 +35,19 @@ export async function networkReplyAction(form: FormData) {
   const back = backOf(form);
   if ((!isUuid(topic) && !isUuid(event)) || !body) redirect(withQuery(back, { error: tr("community.write_a_reply_first") }));
   let muted = false;
+  let told: { chapter_id: string; person_id: string }[] = [];
   const ok = await asNetworkMember(async (tx) => {
     try {
       await tx.savepoint((sp) => sp`select network_reply(${isUuid(topic) ? topic : null}, ${isUuid(topic) ? null : event}, ${body})`);
+      // The author's inbox is in the post's home chapter, which only a doorway can write to from here.
+      told = [...await tx<{ chapter_id: string; person_id: string }[]>`select * from inbox_reply_item(${isUuid(topic) ? topic : null}, ${isUuid(topic) ? null : event})`];
       return true;
     } catch (error) {
       muted = isMuted(error);
       return false; // muted, no longer shared with all chapters, or deleted
     }
   });
-  if (ok) {
-    const net = await networkViewer();
-    if (net) {
-      await notifyReply({
-        chapterId: net.chapter.id, personId: net.person.id, replierName: net.person.name,
-        on: isUuid(topic) ? { topicId: topic } : { eventId: event },
-      });
-    }
-  }
+  await Promise.all(told.map((t) => deliver(t.chapter_id, t.person_id)));
   redirect(withQuery(back, ok ? {} : { error: tr(muted ? "community.an_admin_has_muted_you_in_this" : "community.this_is_no_longer_shared_with_everyone") }));
 }
 
