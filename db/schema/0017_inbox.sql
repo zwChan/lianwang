@@ -1,6 +1,6 @@
 -- What is addressed to one person in one chapter: a reply to their post, a mention, a
--- message, a notice. Their agent reads it, a personal agent's address may be sent it, and
--- an email goes out at most once until they have looked.
+-- message, a notice. Their agent reads it, and an email goes out at most once until they
+-- have looked.
 
 create table inbox_items (
   id              uuid primary key default gen_random_uuid(),
@@ -29,8 +29,9 @@ alter table memberships add column inbox_seen_at timestamptz;
 alter table memberships add column inbox_emailed_at timestamptz;
 
 alter table persons add column allow_messages boolean not null default true;
+-- The address of the person's own agent, which they choose to show on their profile so that
+-- other members' agents can reach it directly. The site shows it and never calls it.
 alter table persons add column agent_url text;
-alter table persons add column agent_url_failures integer not null default 0;
 
 -- A reply written from another chapter, through the global community, is stored in the
 -- post's home chapter. This adds the author's or organiser's inbox item there, and says

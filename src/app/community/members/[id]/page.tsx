@@ -16,13 +16,19 @@ export default async function Member({ params, searchParams }: { params: Promise
   const { error, notice } = flash(await searchParams);
   // A message goes to a member of this chapter. Everyone can see whether they accept one; an admin can always write.
   const [here] = id === member.person.id ? [] : await withContext({ chapterId: member.chapter.id, personId: member.person.id }, (tx) =>
-    tx<{ allow_messages: boolean }[]>`
-      select p.allow_messages from memberships m join persons p on p.id = m.person_id
+    tx<{ allow_messages: boolean; agent_url: string | null }[]>`
+      select p.allow_messages, p.agent_url from memberships m join persons p on p.id = m.person_id
       where m.chapter_id = ${member.chapter.id} and m.person_id = ${id} and m.status = 'active'`);
   return (
     <div className="grid gap-4 max-w-2xl">
       <Notice error={error} notice={notice} />
       {profile}
+      {here?.agent_url && (
+        <p className="card text-sm grid gap-1" data-testid="agent-address">
+          <span>{tr("inbox.their_agents_address")}</span>
+          <code className="break-all select-all">{here.agent_url}</code>
+        </p>
+      )}
       {here && (here.allow_messages || member.isAdmin ? (
         <form action={sendMessageAction} className="card grid gap-2" data-testid="message-form">
           <input type="hidden" name="to" value={id} />

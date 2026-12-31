@@ -1,5 +1,4 @@
 "use server";
-import { outboundUrl } from "@/lib/outbound";
 import { getTr } from "@/i18n/server";
 import { redirect } from "@/lib/action";
 import { db, withContext } from "@/lib/db";
@@ -21,13 +20,9 @@ export async function updateProfileAction(form: FormData) {
   const p = profileFromForm(form, defs);
   if (profileIncomplete(p, defs)) redirect(withQuery("/me", { error: tr("common.fill_in_every_required_field") }));
   const agentUrl = String(form.get("agent_url") ?? "").trim().slice(0, 600);
-  try {
-    if (agentUrl) outboundUrl(agentUrl);
-  } catch {
-    redirect(withQuery("/me", { error: tr("me.that_address_must_start_with_https") }));
-  }
+  if (agentUrl && !/^https:\/\/[^\s<>"]+$/.test(agentUrl)) redirect(withQuery("/me", { error: tr("me.that_address_must_start_with_https") }));
   await db()`update persons set name = ${p.name}, fields = ${db().json(p.fields)}, notify_replies = ${form.get("notify_replies") === "on"}, notify_weekly = ${form.get("notify_weekly") === "on"},
-                              allow_messages = ${form.get("allow_messages") === "on"}, agent_url = ${agentUrl || null}, agent_url_failures = 0, tags = ${p.tags}, intro_md = ${p.intro_md}, updated_at = now()
+                              allow_messages = ${form.get("allow_messages") === "on"}, agent_url = ${agentUrl || null}, tags = ${p.tags}, intro_md = ${p.intro_md}, updated_at = now()
              where id = ${person.id}`;
   redirect(withQuery("/me", { notice: tr("me.profile_saved") }));
 }

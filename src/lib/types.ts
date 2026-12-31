@@ -43,7 +43,7 @@ export type Person = {
   notify_weekly: boolean;
   /** Members of a chapter they belong to may send them a message. */
   allow_messages: boolean;
-  /** Where what arrives in their inbox is sent: their personal agent's address. */
+  /** The address of their own agent, shown on their profile so other members' agents can reach it. The site never calls it. */
   agent_url: string | null;
   /** Chapters this person turned off in the global community. Empty means all are shown. */
   hidden_chapters: string[];

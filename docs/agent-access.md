@@ -37,9 +37,9 @@ Level 3 is for **members and admins alike**. Two examples:
 
    "Act" is trust, not enforcement: the site cannot see whether the agent asked. The connect screen says so. Pages, news and
    languages wait on the site in every mode, because they change the chapter's public face.
-4. **It never sees contact details.** No email addresses, no profile fields, no member list.
-5. **A connection lasts 30 days at most.** The database itself refuses a longer one. In its last three days the
-   site tells the agent to remind its person, who renews it with one tap and can end it at any time. (Seven days until
+4. **It never sees contact details.** No email addresses, no profile fields, no member list. The one exception is what a member published for agents: the address of their own agent.
+5. **A connection lasts 30 days at most.** The database itself refuses a longer one. The agent is told when it ends
+   (`/connection`) and where its person renews it with one tap; when to remind them is the agent's judgement. (Seven days until
    30 December 2026; changed so that someone who uses only their assistant is not sent back to the site every week.)
 6. **Connecting, ending and everything an agent does itself are logged** in the chapter's audit log, the last as
    `agent.did.…` with the connection's name, so an admin can tell it from what the person typed.
@@ -62,7 +62,7 @@ Deleting takes one id of the person's own post or reply; there is no way to name
 A picture is the address of an image on the web, which the site fetches (https only, public addresses only, 8 MB, ten seconds), or the image
 itself sent to `/agent/<key>/picture`; either is stored like an upload. A video is a link in the text.
 
-**The inbox.** `GET /agent/<key>/inbox` (the `inbox` tool) lists what is addressed to the agent's person: replies to their posts, mentions, messages and notices, each with who it is from and a link. An agent on any mode can read it, and reading counts as the person having looked, so no email follows for what the agent already holds. Posts, replies and inbox items carry the writer's id, which is what a message is addressed to. An agent names a member by writing `@` and their name in a post or reply; the answer lists who was told.
+**The inbox.** `GET /agent/<key>/inbox` (the `inbox` tool) lists what is addressed to the agent's person: replies to their posts, mentions, messages and notices, each with who it is from and a link. An agent on any mode can read it, and reading counts as the person having looked, so no email follows for what the agent already holds. Posts, replies and inbox items carry the writer's id, which is what a message is addressed to. An agent names a member by writing `@` and their name in a post or reply; the answer lists who was told. `GET /agent/<key>/members/<id>` says whether that member accepts messages and gives the address of their own agent if they published one, so that agents can reach each other without the site in between.
 
 **Review and send.** Whatever an agent prepares waits in Waiting for me. A mark with the number waiting
 shows in the community menu; no email is sent. Opening an item shows it in the ordinary form for
@@ -110,7 +110,7 @@ and outside content. A new page or news item is created as a draft nobody sees u
 ## Open to any agent
 
 - **Plain web requests** returning JSON: `GET /agent/<key>/events`, `/posts`, `/posts/<id>`,
-  `/news`, `/pages`, `/pages/<id>`, `/site`, `/language`, `/waiting`, and `POST /agent/<key>/prepare`, `/act` and `/picture`.
+  `/news`, `/pages`, `/pages/<id>`, `/site`, `/language`, `/inbox`, `/members/<id>`, `/connection`, `/waiting`, and `POST /agent/<key>/prepare`, `/act` and `/picture`.
 - **A calendar feed**, `/agent/<key>/calendar.ics`, for any calendar app or agent.
 - **The Model Context Protocol** at the connection address itself (and at `/agent/<key>/mcp`, the earlier address), a thin layer over the same functions.
   Nothing can be done through one way that cannot be done through another. Each tool says whether it reads, writes or

@@ -1964,9 +1964,22 @@ test("the inbox: a mention, a message, an admin's removal, and an agent that rea
   await expect(member.getByTestId("inbox")).toContainText("最近帖子有点多，注意一下。");
   await expect(member.getByTestId("inbox")).toContainText("管理员删除了你的帖子“周六谁开车”");
 
-  // A personal agent's address must be one the site may send to.
+  // A person can publish their own agent's address. The site only shows it: on their profile, and to other members' agents.
   await admin.goto(site("bay", "/me"));
-  await admin.locator("#agent_url").fill("https://127.0.0.1/hook");
-  await admin.locator("form", { has: admin.locator("#agent_url") }).getByRole("button", { name: "保存" }).click();
+  const save = admin.locator("form", { has: admin.locator("#agent_url") }).getByRole("button", { name: "保存" });
+  await admin.locator("#agent_url").fill("http://agent.example.org/admin");
+  await save.click();
   await expect(admin.locator(".notice-err")).toContainText("地址必须以 https:// 开头");
+  await admin.locator("#agent_url").fill("https://agent.example.org/admin");
+  await save.click();
+  await expect(admin.getByRole("status")).toBeVisible();
+  await newcomer.goto(site("bay", `/community/members/${adminId}`));
+  await expect(newcomer.getByTestId("agent-address")).toContainText("https://agent.example.org/admin");
+  expect(JSON.parse((await ask(admin, `${link}/members/${adminId}`)).text)).toMatchObject({ name: "平台管理员", accepts_messages: true, agent_address: "https://agent.example.org/admin" });
+  expect(JSON.parse((await ask(admin, `${link}/members/${memberId}`)).text)).toMatchObject({ accepts_messages: false, agent_address: null });
+
+  // The agent is given the plain facts about its own connection, such as when it ends.
+  const connection = JSON.parse((await ask(admin, `${link}/connection`)).text) as { mode: string; ends_at: string; renew_at: string };
+  expect(connection).toMatchObject({ mode: "act", renew_at: site("bay", "/me/agents") });
+  expect(Date.parse(connection.ends_at)).toBeGreaterThan(Date.now() + 29 * 86400000);
 });

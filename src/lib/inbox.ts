@@ -1,12 +1,10 @@
 // The inbox: what is addressed to one person in one chapter. Code decides what goes in
 // (a reply to their post, a mention, a message, a notice). It reaches them through their own
-// agent when it reads, through a personal agent's address if they gave one, and by email at
-// most once until they have looked.
+// agent when it reads, and by email at most once until they have looked.
 import { langOr, msg, termsOr, translator, type Tr } from "@/i18n";
 import { db, withContext, type Tx } from "./db";
 import { sendEmail } from "./email";
 import { loadLanguages } from "./languages";
-import { send } from "./outbound";
 import { listChapters, urlOn } from "./tenant";
 
 export type InboxKind = "reply" | "mention" | "message" | "notice";
@@ -15,10 +13,8 @@ export type InboxItem = { id: string; kind: InboxKind; from: string | null; from
 /** What the site itself tells a person. The code is stored; the words are looked up when shown. */
 export const NOTICES: Record<string, string> = {
   post_removed: msg("inbox.an_admin_removed_your_post"),
-  agent_address_off: msg("inbox.your_agent_address_was_switched_off"),
 };
 
-const FAILURES_BEFORE_OFF = 10;
 const KEPT_DAYS = 90;
 
 export type NewItem = { chapterId: string; personId: string; kind: InboxKind; fromId?: string | null; fromAdmin?: boolean; title?: string; body?: string; link?: string };
@@ -81,7 +77,7 @@ export async function readInbox(tx: Tx, chapterId: string, personId: string, opt
     order by i.created_at desc limit ${opts.limit ?? 50}`];
 }
 
-/** The person has looked: on the site, through their agent, or through a delivery their personal agent accepted. */
+/** The person has looked: on the site, or through their own agent reading the inbox. */
 export async function markInboxSeen(tx: Tx, chapterId: string, personId: string): Promise<void> {
   await tx`update memberships set inbox_seen_at = now() where chapter_id = ${chapterId} and person_id = ${personId}`;
 }
@@ -95,9 +91,8 @@ export async function unseenCount(tx: Tx, chapterId: string, personId: string): 
 }
 
 /**
- * Tells a person something arrived in their inbox in a chapter: to their personal agent's
- * address when they gave one, otherwise by one email, and no further email until they have
- * looked. Never throws: a notice that cannot be sent must not undo what caused it.
+ * Tells a person something arrived in their inbox in a chapter: by one email, and no further
+ * email until they have looked (on the site, or through their own agent reading it). Never throws: a notice that cannot be sent must not undo what caused it.
  */
 export async function deliver(chapterId: string, personId: string): Promise<void> {
   try {
@@ -108,8 +103,8 @@ export async function deliver(chapterId: string, personId: string): Promise<void
     if (!chapter?.host) return;
     const tr = translator(langOr(chapter.settings.language, langOr(network?.settings.language)), termsOr(network?.settings.terms));
     const link = (path: string) => urlOn(chapter.host!, path || "/community/inbox");
-    const [person] = await db()<{ email: string; notify_replies: boolean; agent_url: string | null; agent_url_failures: number }[]>`
-      select email, notify_replies, agent_url, agent_url_failures from persons where id = ${personId}`;
+    const [person] = await db()<{ email: string; notify_replies: boolean }[]>`
+      select email, notify_replies from persons where id = ${personId}`;
     if (!person) return;
     // Everything from here is the receiver's own business, so it runs as them: only they can read their inbox.
     const { items, emailed } = await withContext({ chapterId, personId }, async (tx) => {
@@ -119,26 +114,6 @@ export async function deliver(chapterId: string, personId: string): Promise<void
       return { items: await readInbox(tx, chapterId, personId, { since: m.inbox_seen_at }), emailed: Boolean(m.inbox_emailed_at && (!m.inbox_seen_at || m.inbox_emailed_at > m.inbox_seen_at)) };
     });
     if (items.length === 0) return;
-    const newest = items[0];
-
-    if (person.agent_url) {
-      const accepted = await send(person.agent_url, {
-        method: "POST", seconds: 5, maxBytes: 100_000,
-        json: {
-          text: `${inboxLine(tr, newest)}${newest.kind === "message" ? `: ${newest.body}` : ""} ${link(newest.link)}`, kind: newest.kind, from: newest.from, title: newest.title,
-          ...(newest.kind === "message" ? { message: newest.body } : {}), link: link(newest.link), chapter: chapter.name, at: newest.created_at.toISOString(),
-        },
-      }).then((res) => res.status >= 200 && res.status < 300, () => false);
-      if (accepted) {
-        await db()`update persons set agent_url_failures = 0 where id = ${personId} and agent_url_failures > 0`;
-        await withContext({ chapterId, personId }, (tx) => markInboxSeen(tx, chapterId, personId));
-        return;
-      }
-      const off = person.agent_url_failures + 1 >= FAILURES_BEFORE_OFF;
-      await db()`update persons set agent_url_failures = agent_url_failures + 1, agent_url = ${off ? null : person.agent_url} where id = ${personId}`;
-      if (off) await withContext({ chapterId, personId }, (tx) => addInboxItem(tx, { chapterId, personId, kind: "notice", title: "agent_address_off", link: "/me" }));
-    }
-
     if (!person.notify_replies || emailed) return;
     await sendEmail({
       to: person.email,
