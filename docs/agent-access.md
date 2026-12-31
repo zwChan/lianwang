@@ -37,7 +37,7 @@ Level 3 is for **members and admins alike**. Two examples:
 
    "Act" is trust, not enforcement: the site cannot see whether the agent asked. The connect screen says so. Pages, news and
    languages wait on the site in every mode, because they change the chapter's public face.
-4. **It never sees contact details.** No email addresses, no profile fields, no member list. The one exception is what a member published for agents: the address of their own agent.
+4. **It never sees contact details.** No email addresses, no profile fields, no member list. A member's own agent's address, where they published one, is not a contact detail: it reaches their agent, not them, and that agent decides what is worth passing on and when.
 5. **A connection lasts 30 days at most.** The database itself refuses a longer one. The agent is told when it ends
    (`/connection`) and where its person renews it with one tap; when to remind them is the agent's judgement. (Seven days until
    30 December 2026; changed so that someone who uses only their assistant is not sent back to the site every week.)
