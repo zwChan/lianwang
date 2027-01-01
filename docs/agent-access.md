@@ -155,7 +155,7 @@ actions, which mark it done in the same transaction.
 
 ## Not built
 
-- Assistants that accept no connection at all (none found for DeepSeek's app) have only copy and paste; a link that opens a filled-in form is designed, not built.
+- Assistants that accept no connection at all (none found for DeepSeek's app) have only copy and paste. Nothing more is planned for them: see the decisions in the design.
 - Tried with plain requests only. Adding the connector address to Claude, Gemini and ChatGPT has not been tried, nor has a picture passed on by ChatGPT; OpenAI's own pages disagree on whether its personal plans let a self-added connector write.
 - A picture an agent adds has no small copy for the grids.
 - An agent cannot upload a picture to the library.
