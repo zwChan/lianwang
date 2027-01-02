@@ -1989,8 +1989,10 @@ test("a personal site: a template and data, opened by whom its person chooses, s
   const visitor = await (await browser.newContext({ locale: "zh-CN" })).newPage();
   const frame = (p: Page) => p.frameLocator('[data-testid="page-frame"]');
 
-  // Starting: a name and a template. The page is drawn from the profile, and nobody else can open it.
+  // Starting: a name and a template. A new site is open to everyone unless its person chooses otherwise; this one starts closed.
   await zhang.goto(site("bay", "/me/site"));
+  await expect(zhang.getByLabel("谁可以打开")).toHaveValue("everyone");
+  await zhang.getByLabel("谁可以打开").selectOption("nobody");
   await zhang.getByLabel("地址里的名字").fill("zhang");
   await zhang.getByRole("button", { name: "创建我的主页" }).click();
   await expect(zhang.getByRole("status")).toContainText("已保存。");
@@ -2000,25 +2002,22 @@ test("a personal site: a template and data, opened by whom its person chooses, s
   await expect(zhang.getByTestId("site-hidden")).toContainText("现在只有你自己能打开");
   expect((await visitor.goto(site("bay", "/u/zhang")))?.status()).toBe(404);
 
-  // Open to everyone, on the notes template: many addresses from one record, and the same facts as data.
+  // Open to everyone: the owner line, the page drawn from the data as text, and the same facts as data.
   await zhang.goto(site("bay", "/me/site"));
   await zhang.getByLabel("谁可以打开").selectOption("everyone");
-  await zhang.getByLabel("模板").selectOption("notes");
-  await zhang.getByLabel("数据").fill(JSON.stringify({ name: "张三", line: "湾区的工程师", _phone: "不公开", notes: [{ slug: "first", title: "第一篇笔记", date: "2027-01-02", text: "今天开始写笔记。" }, { slug: "second", title: "第二篇", text: "<b>不是标签</b>" }] }));
+  await zhang.getByLabel("数据").fill(JSON.stringify({ name: "张三", line: "湾区的工程师", about: "<b>不是标签</b>", _phone: "不公开", links: [{ label: "我的项目", url: "https://example.org/zhang" }, { label: "坏链接", url: "javascript:alert(1)" }] }));
   await zhang.getByRole("button", { name: "保存", exact: true }).click();
   await expect(zhang.getByRole("status")).toContainText("已保存。");
   await visitor.goto(site("bay", "/u/zhang"));
   await expect(visitor.getByTestId("site-owner")).toContainText("张三 的个人主页。内容由本人撰写，不代表本站。");
   await expect(frame(visitor).getByText("湾区的工程师")).toBeVisible();
-  await frame(visitor).getByRole("link", { name: "第一篇笔记" }).click();
-  await expect(visitor).toHaveURL(/\/u\/zhang\/notes\/first$/);
-  await expect(frame(visitor).getByText("今天开始写笔记。")).toBeVisible();
-  await visitor.goto(site("bay", "/u/zhang/notes/second"));
   await expect(frame(visitor).getByText("<b>不是标签</b>")).toBeVisible(); // data is text, never markup
+  await expect(frame(visitor).getByRole("link", { name: "我的项目" })).toHaveAttribute("href", "https://example.org/zhang");
+  await expect(frame(visitor).getByRole("link", { name: "坏链接" })).toHaveCount(0);
   const published = await visitor.request.get(site("bay", "/u/zhang/data.json"));
   expect(published.headers()["access-control-allow-origin"]).toBe("*");
   const facts = (await published.json()) as { template: string; data: Record<string, unknown> };
-  expect(facts.template).toBe("notes");
+  expect(facts.template).toBe("card");
   expect(facts.data).toMatchObject({ line: "湾区的工程师" });
   expect(JSON.stringify(facts)).not.toContain("不公开");
   expect(await frame(visitor).locator("body").evaluate(() => JSON.stringify((window as unknown as { site: unknown }).site))).not.toContain("不公开");
@@ -2032,23 +2031,25 @@ test("a personal site: a template and data, opened by whom its person chooses, s
   await expect(visitor).toHaveURL(/\/signin/);
   expect((await visitor.request.get(site("bay", "/u/zhang/data.json"))).status()).toBe(404);
 
-  // An agent sets a site up with data alone, is told what the template makes of it, and cannot make it public.
+  // An agent sets a site up with data alone and is told what the template makes of it. The new site is open to
+  // everyone, and the answer says so. Who can open it is never the agent's to change.
   const admin = await signedIn(browser, "bay", ADMIN);
   const link = await connect(admin, "bay", "主页助手", "act");
   const read = JSON.parse((await ask(admin, `${link}/my-site`)).text) as { site: unknown; templates: { key: string }[] };
   expect(read.site).toBeNull();
-  expect(read.templates.map((t) => t.key)).toEqual(expect.arrayContaining(["card", "notes", "portfolio"]));
+  expect(read.templates.map((t) => t.key)).toEqual(expect.arrayContaining(["card", "portfolio"]));
   const act = async (body: Record<string, unknown>) => {
     const res = await ask(admin, `${link}/act`, { method: "POST", body });
-    return { status: res.status, ...(JSON.parse(res.text) as { url?: string; remarks?: string[]; error?: string }) };
+    return { status: res.status, ...(JSON.parse(res.text) as { url?: string; remarks?: string[]; note?: string; error?: string }) };
   };
   expect((await act({ do: "site", template: "portfolio", data: {} })).status).toBe(400); // a new site needs a name
-  const made = await act({ do: "site", name: "platform-admin", template: "portfolio", audience: "everyone", data: { name: "平台管理员", projects: "应该是列表", hobby: "爬山" } });
-  expect(made.status).toBe(201);
+  const made = await act({ do: "site", name: "platform-admin", template: "portfolio", audience: "nobody", data: { name: "平台管理员", projects: "应该是列表", hobby: "爬山" } });
+  expect(made).toMatchObject({ status: 201, note: expect.stringContaining("open to everyone") });
   expect(made.remarks!.join(" ")).toMatch(/"projects" should be a list/);
   expect(made.remarks!.join(" ")).toMatch(/does not draw "hobby"/);
   expect((await act({ do: "site", set: { projects: [{ title: "联网平台", text: "各地校友会共用的平台。" }] }, remove: ["hobby"] })).remarks).toEqual(expect.not.arrayContaining([expect.stringMatching(/projects/)]));
-  expect((await visitor.goto(site("bay", "/u/platform-admin")))?.status()).toBe(404); // the agent asked for "everyone"; only its person can
+  await visitor.goto(site("bay", "/u/platform-admin")); // the agent asked for "nobody"; that is not its to choose
+  await expect(frame(visitor).getByRole("heading", { name: "联网平台" })).toBeVisible();
   await admin.goto(site("bay", "/u/platform-admin"));
   await expect(frame(admin).getByRole("heading", { name: "联网平台" })).toBeVisible();
 
@@ -2076,11 +2077,12 @@ test("a personal site: a template and data, opened by whom its person chooses, s
       fetch("${site("bay", "/community/members")}", { credentials: "include" }).then(function (r) { return r.text(); }).then(function () { return "read"; }, function () { return "refused"; }),
       fetch("${site("bay", "/u/zhang/data.json")}").then(function (r) { return r.json(); }).then(function (j) { return j.data.line; }, function () { return "refused"; })
     ]).then(function (got) { var cookie; try { cookie = "[" + document.cookie + "]"; } catch (e) { cookie = "refused"; }
-      document.getElementById("out").textContent = "cookie:" + cookie + " members:" + got[0] + " public:" + got[1] + " owner:" + window.site.owner; });
+      document.getElementById("out").textContent = "cookie:" + cookie + " members:" + got[0] + " public:" + got[1] + " owner:" + window.site.owner + " path:" + window.site.path; });
   </script>`;
   expect((await act({ do: "site", code: probe })).status).toBe(201);
-  await admin.goto(site("bay", "/u/platform-admin"));
-  await expect(frame(admin).locator("#out")).toHaveText("cookie:refused members:refused public:湾区的工程师 owner:平台管理员");
+  // The same code draws every address under the site's own, and is told which one was asked for.
+  await admin.goto(site("bay", "/u/platform-admin/work/2026"));
+  await expect(frame(admin).locator("#out")).toHaveText("cookie:refused members:refused public:湾区的工程师 owner:平台管理员 path:work/2026");
 
   // Publishing the branch as a template, which another person's agent finds by a word of its purpose.
   expect((await act({ do: "site_template", key: "probe", name: "探针", purpose: "用来测试封闭框架的模板" })).status).toBe(201);

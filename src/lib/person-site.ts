@@ -131,7 +131,7 @@ export function changedData(data: Json, c: SiteChange): Json {
 
 /** What the site would be after a change, without saving it. Throws SiteError with a sentence when the change cannot be made. */
 export async function siteAfter(site: PersonSite | null, person: { id: string; name: string }, starting: Json, c: SiteChange): Promise<PersonSite> {
-  const base: PersonSite = site ?? { person_id: person.id, owner: person.name, name: "", template_key: STARTER, code: null, data: starting, audience: "nobody", taken_down_at: null, updated_at: new Date() };
+  const base: PersonSite = site ?? { person_id: person.id, owner: person.name, name: "", template_key: STARTER, code: null, data: starting, audience: "everyone", taken_down_at: null, updated_at: new Date() };
   const next = { ...base, data: changedData(base.data, c), updated_at: new Date() };
   if (!site) {
     if (!SITE_NAME.test(c.name ?? "")) throw new SiteError("Choose a name for the address: 2 to 30 lower-case letters, numbers or hyphens, starting with a letter.");

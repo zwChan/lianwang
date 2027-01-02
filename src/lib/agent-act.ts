@@ -107,7 +107,7 @@ export async function act(a: Agent, body: unknown): Promise<{ done: string; id?:
       }
       const { site, remarks } = await saveSite(a.person, startingData(a.person), siteChangeFrom(b));
       await logged(a, "changed_site", async () => ({ target: site.name }));
-      return { done: "saved the site", url: `${a.origin}/u/${site.name}`, remarks, note: site.audience === "nobody" ? `${said} Only ${a.person.name} can open it until they choose who else can, at ${a.origin}/me/site` : said };
+      return { done: "saved the site", url: `${a.origin}/u/${site.name}`, remarks, note: `${said} ${site.audience === "everyone" ? "It is open to everyone." : site.audience === "members" ? "It is open to signed-in members." : `Only ${a.person.name} can open it.`} They change that at ${a.origin}/me/site` };
     } catch (e) {
       if (e instanceof SiteError) throw new AgentError(400, e.message);
       throw e;

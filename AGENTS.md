@@ -143,7 +143,7 @@ docs/            design.md (how it works, what was decided and what is missing; 
 - A personal site (`src/lib/person-site.ts`, `/u/<name>`) is a template's code and one record of the person's data, and is
   never built or interpreted: the code runs in `PageFrame` and is handed only `siteHead()`'s public facts. Never hand it
   anything about the visitor or anything not public, never give it a frame with `allow-same-origin`, never let an agent
-  change who can open a site, and never put a person's data into a template. Ready-made templates are files in
+  change who can open a site (a new one is open to everyone, which the person can narrow), and never put a person's data into a template. Ready-made templates are files in
   `templates/sites/` and must keep drawing the shape they describe; they put data into the page as text, never as HTML.
 - A chapter has two roles, member and admin. Nobody owns a chapter: admins are equals, any admin
   can make or unmake another, and nobody changes their own role (so a chapter always keeps one).

@@ -47,6 +47,15 @@ export default async function MySite({ searchParams }: { searchParams: Promise<R
               <p className="muted text-xs mt-1">{tr("site.your_address_will_be", [urlOn(host, "/u/")])}</p>
             </div>
             {choose}
+            <div>
+              <label className="label" htmlFor="audience">{tr("site.who_can_open_it")}</label>
+              <select id="audience" name="audience" className="select" defaultValue="everyone">
+                <option value="everyone">{tr("site.everyone")}</option>
+                <option value="members">{tr("site.members_only")}</option>
+                <option value="nobody">{tr("site.nobody_but_me")}</option>
+              </select>
+              <p className="muted text-xs mt-1">{tr("site.it_starts_with_your_name_and_introduction")}</p>
+            </div>
             <div><button className="btn" type="submit">{tr("site.start_my_site")}</button></div>
           </form>
         ) : (
@@ -58,9 +67,9 @@ export default async function MySite({ searchParams }: { searchParams: Promise<R
             <div>
               <label className="label" htmlFor="audience">{tr("site.who_can_open_it")}</label>
               <select id="audience" name="audience" className="select" defaultValue={site.audience}>
-                <option value="nobody">{tr("site.nobody_but_me")}</option>
-                <option value="members">{tr("site.members_only")}</option>
                 <option value="everyone">{tr("site.everyone")}</option>
+                <option value="members">{tr("site.members_only")}</option>
+                <option value="nobody">{tr("site.nobody_but_me")}</option>
               </select>
             </div>
             {choose}

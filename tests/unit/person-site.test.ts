@@ -43,7 +43,7 @@ describe("a personal site", () => {
   it("ships ready-made templates whose sample fits the shape they describe and which never write data as HTML", () => {
     const dir = join(process.cwd(), "templates", "sites");
     const keys = readdirSync(dir).filter((f) => f.endsWith(".json")).map((f) => f.replace(".json", ""));
-    expect(keys.sort()).toEqual(["card", "notes", "portfolio"]);
+    expect(keys.sort()).toEqual(["card", "portfolio"]);
     for (const key of keys) {
       const about = JSON.parse(readFileSync(join(dir, `${key}.json`), "utf8")) as { name: string; purpose: string; shape: Record<string, unknown>; sample: Record<string, unknown> };
       const code = readFileSync(join(dir, `${key}.html`), "utf8");

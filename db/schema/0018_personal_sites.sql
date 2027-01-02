@@ -25,7 +25,7 @@ create table person_sites (
   template_key   text references site_templates (key) on delete set null,
   code           text,
   data           jsonb not null default '{}',
-  audience       text not null default 'nobody' check (audience in ('everyone', 'members', 'nobody')),
+  audience       text not null default 'everyone' check (audience in ('everyone', 'members', 'nobody')),
   taken_down_at  timestamptz,
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now()
