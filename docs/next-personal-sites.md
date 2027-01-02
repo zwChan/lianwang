@@ -1,22 +1,24 @@
 # Next: a personal site for each member
 
-Status: **design, waiting for approval** (1 January 2027). Nothing here is built.
+Status: **design, waiting for approval** (1 January 2027, second version: templates). Nothing here is built.
 When built, this page is folded into [`design.md`](design.md) and [`agent-access.md`](agent-access.md) and removed.
 
 ## Goal
 
 A member has a personal site: the place that says who they are and what they stand behind,
 where every word was chosen and published by them. People read it as a website. Agents read
-the same facts as data. The member builds and keeps it with their own agent.
+the same facts as data. The member sets it up and keeps it with their own agent, in minutes,
+and it costs the installation almost nothing to host or to look after.
 
 **Measured by:** on a test chapter, a member's agent is told "make me a home page with my
-projects and links", and a visitor who is not signed in opens the address and sees it; another
-person's agent fetches the same address's data and answers "what is she working on?" from it.
+projects and links". It picks a template, fills in the data, and a visitor who is not signed in
+opens the address and sees it, without the agent writing any HTML. Another person's agent
+fetches the same address's data and answers "what is she working on?" from it.
 
-**Out of scope, on purpose.** Lianwang builds nobody's site: no page builder, no themes to pick
-from, no editor with blocks. No public network of sites, no search across them, no following, no
-comments, no ranking. No AI model in the product. No address of its own for a person (no
-`name.example.org`), because each one would need set-up by hand.
+**Out of scope, on purpose.** Lianwang builds nobody's site: no page builder, no editor with
+blocks. No public network of sites, no search across them, no following, no comments, no
+ranking. No AI model in the product. No address of its own for a person (no `name.example.org`),
+because each one would need set-up by hand.
 
 ## Today
 
@@ -29,123 +31,141 @@ comments, no ranking. No AI model in the product. No address of its own for a pe
 
 ```mermaid
 flowchart LR
-  subgraph Stored["Stored for one person: two records"]
-    C["Code: one HTML document<br/>(its styles and its script)"]
-    D["Data: one JSON document<br/>(what the person says about themselves)"]
+  subgraph Shared["Shared by everyone: a few templates"]
+    T["Template: one HTML document<br/>(layout, styles, script)<br/>and the shape of data it draws"]
   end
-  A[The person's own agent] -- "writes, through its connection" --> C
-  A -- "writes" --> D
+  subgraph Mine["One person's site"]
+    D["Data: one JSON document<br/>(what the person says about themselves)"]
+    B["Own code, only if they branched<br/>from a template"]
+  end
+  A[The person's own agent] -- "picks a template, fills the data" --> D
+  A -. "rarely: branches and edits" .-> B
   V[A visitor's browser] -- "GET /p/lin" --> S[Lianwang]
-  S -- "sends the code in a sealed frame,<br/>with the data and the path handed to it" --> V
+  S -- "sends the code in a sealed frame<br/>and hands it the public data and the path" --> V
   O[Anyone's agent] -- "GET /p/lin/data.json" --> S
-  S -- "the public data, as it is" --> O
 ```
 
-The site is never built. On each visit Lianwang sends the person's code and hands it their data;
-the code, running in the visitor's browser, draws the page. Lianwang does not read the data, so
-there is nothing for it to maintain when a person changes what their site says or how it looks.
+The idea is Teamup's: **code and data are kept apart, a template holds blanks and never
+anyone's answers, and a template is code kept in the database.** Most people use a template as
+it is, so most sites are one record of data. Lianwang never builds a site: on each visit it sends
+the code and hands it the data, and the code draws the page in the visitor's browser.
 
-## Part 1 · What a personal site is
+## Part 1 · Templates
 
-1. **Two records, and nothing else.**
-   - **Code**: one HTML document, with its own styles and script. It is the template.
-   - **Data**: one JSON document, in whatever shape the person and their agent chose.
+1. **A template is one HTML document** (layout, styles and script) **and a description**: its name,
+   what it is for in a sentence, the shape of the data it draws, and a sample of that data.
+2. **A few ready-made templates come with the platform**, as files in the repository written to
+   the database when it is set up, as Teamup's are. To start with, three:
+
+   | Template | For | Its data, in short |
+   |---|---|---|
+   | `card` | One page: who I am and where to find me | name, a line, about, links |
+   | `notes` | A home page and things I wrote, each with its own address | the same, and `notes`: title, date, text |
+   | `portfolio` | Projects or work, with pictures | the same, and `projects`: title, picture, text, link |
+
+3. **A site follows its template.** When a ready-made template is improved, every site on it
+   improves; nobody's agent has to do anything. So a ready-made template may change how it looks
+   and may draw more, and may never stop drawing data of the shape it described. A test draws
+   every template with its sample and with the previous version's sample.
+4. **Branching.** A person who wants their own layout asks their agent to branch: the template's
+   code is copied into the person's own code record, and from then on their site uses that and
+   no longer follows. The site's facts say which template it came from and whether that template
+   has changed since, so an agent can offer to take the changes. Going back to a template is one step.
+5. **An installation can add templates** without a release: a platform admin hands in a template
+   file, which is checked like the ready-made ones. Members sharing their branch as a template is later.
+6. **A template cannot widen what is allowed.** Ready-made, added or branched, all code runs under
+   the seal of Part 3.
+
+*Shown working when:* two members on `card` both show the improved layout after the template
+changes, and a third who branched keeps theirs and is told the template has moved on (J3).
+
+## Part 2 · A person's site
+
+1. **One record of data**, a JSON document, in the shape the chosen template describes. For most
+   people that is the whole site.
 2. **One address per person:** `https://<any site of the installation>/p/<name>`, where `<name>`
-   is a short name the person picks once (lower-case letters, numbers, hyphens). The network
-   home's address is the one shown and shared.
-3. **Many pages, still two records.** Everything under the address goes to the same code:
-   `/p/lin`, `/p/lin/projects`, `/p/lin/notes/2026-review`. The code is handed the path and
-   decides what to draw from the data. A site of a thousand notes is a thousand entries in the
-   data, not a thousand files.
+   is a short name the person picks once (lower-case letters, numbers, hyphens).
+3. **Many pages, still one record.** Everything under the address goes to the same code:
+   `/p/lin`, `/p/lin/notes/2026-review`. The code is handed the path and draws the matching
+   entry. A site of a thousand notes is a thousand entries in the data.
 4. **What the code is handed**, and all it is handed:
 
    ```js
    window.site = {
-     data: { /* the person's JSON, as stored */ },
+     data: { "name": "林晓彤", "line": "Hiker and photographer in San Jose", "links": [ … ], "notes": [ … ] },
      path: "notes/2026-review",        // what follows /p/lin/
      address: "https://global.example.org/p/lin",
-     owner: "林晓彤",                   // the person's name, so a page cannot claim to be someone else's
+     owner: "林晓彤",                   // from the account, so a page cannot claim to be someone else's
      updated: "2027-01-01T18:04:00Z"
    };
    ```
 
-5. **A starting point, not a builder.** A new site starts with the platform's one plain code
-   record, which draws a name, a line about the person, a few paragraphs and a list of links from
-   data shaped like this, filled from the profile:
+5. **Starting is one choice.** A member opens "My personal site", picks a name and a template,
+   and the data starts filled from their profile. It is visible to nobody until they say so.
+6. **Sizes:** data up to 1 MB, roughly 300 pages of text; own code up to 400 KB.
+7. **The last ten versions of the data, and of own code, are kept**, and the person can go back.
 
-   ```json
-   { "name": "林晓彤", "line": "Hiker and photographer in San Jose",
-     "about": "…", "links": [{ "label": "LinkedIn", "url": "https://…" }] }
-   ```
+*Shown working when:* a new site on `card` shows the member's name and introduction; on `notes`,
+`/p/lin/notes/a` and `/p/lin/notes/b` show different notes from the one record (J1, J2).
 
-   The person's agent replaces either record whenever they ask. There is only this one starter.
-6. **Sizes:** code up to 400 KB (as a page today), data up to 1 MB. That is roughly 300 pages
-   of text. Beyond it, see the open questions.
-7. **The last ten versions of each record are kept**, and the person can go back to one.
+## Part 3 · Safe for the installation, and blind to everything that is not public
 
-*Shown working when:* a new site shows the starter page from the profile; `/p/lin/projects`
-and `/p/lin` are drawn by the same code from the same data (J1, J3).
+Today only a chapter's admins publish HTML. Here any member can, in public, on the
+organisation's address. So every personal site, on any template, is held to these:
 
-## Part 2 · Who sees it, and the agent's copy of the truth
+1. **It knows nothing but its own public data.** The code is handed the five things above and
+   nothing else: nothing about the visitor, not even whether they are signed in, and nothing
+   from the community, the member list, or any other site.
+2. **It cannot ask for more.** It runs in the sealed frame every page uses: no sign-in cookie, no
+   way to call Lianwang as the visitor.
+3. **It cannot talk to any website, Lianwang included.** The frame carries a rule that blocks
+   every request except loading pictures: no outside scripts or styles, no sending anything out,
+   no frames. It can only draw what it was handed. This also rules out tracking visitors.
+4. **No forms.** A personal page cannot ask a visitor for a password or anything else.
+5. **A key in the data that starts with `_` stays private**: kept for the owner and their agent,
+   never handed to the page and never published.
+6. **The page says whose it is**, above the frame and in the site's own words: "林晓彤's personal
+   page. Written by them, not by <the organisation>." with a link to report it.
+7. **Who can open it is the person's choice:** everyone, members of the installation, or nobody.
+8. **A platform admin can take a site down**, which is logged and sends the person a notice. Only
+   members have a site; someone removed from every chapter loses theirs from view.
 
-1. **The person chooses who can open it:** everyone, members of the installation only, or nobody
-   (the start). Nothing is public until they choose it.
-2. **The data is published as data** at `/p/<name>/data.json`, to the same audience. This is what
-   makes the site a source of truth for agents: another person's agent reads the facts directly,
-   without reading a web page. A key in the data that starts with `_` is private to the code and
-   the owner's agent, and is left out of what is published and of what the page is handed.
-3. **The page says whose it is.** Above the frame, in the site's own words and not the page's:
-   "林晓彤's personal page. Written by them, not by <the organisation>." with a link to report it.
-4. **The member profile links to it**, and a member's agent is given the address with the member's facts.
-5. **A platform admin can take a site down**, which is logged and sends the person a notice in
-   their inbox. A chapter's admin can report one.
+*Shown working when:* code that reads the visitor's cookie, calls a members-only address of
+Lianwang, fetches another website, loads an outside script or posts a form gets nothing from
+each, and the page still draws; the `_` keys are in neither the page nor `data.json` (J4).
 
-*Shown working when:* a site set to "nobody" answers "not found" to a visitor; set to "everyone"
-it opens without sign-in, and `data.json` returns the data without the `_` keys (J2).
+## Part 4 · Easy for an agent
 
-## Part 3 · Safe to host under the organisation's name
+1. **One read tells the agent everything:** `GET /agent/<key>/site` gives the templates (name,
+   purpose, data shape, sample), the person's site (template, data, address, who can see it,
+   whether they branched and whether the template has changed since), the limits, and the rules
+   of Part 3 in plain words.
+2. **The usual job is data only:** "use `notes`, here is the data". No HTML is written. The answer
+   says what was saved and lists anything in the data the template does not expect, or expects
+   and did not get, so the agent corrects itself. These are remarks, not refusals.
+3. **Changing one thing is cheap:** `{"set": {"line": "…"}}`, `{"add": {"notes": {…}}}` or
+   `{"remove": ["links"]}`, without sending the whole document back.
+4. **Branching and own code** are there for the agent that is asked for a layout no template has.
+5. **Modes as everywhere:** on a connection that acts, it is saved at once; on one that prepares,
+   it waits for the person, who sees it drawn before saving.
+6. **Without an agent:** the settings page has the template choice, the data as text with a
+   preview, and the usual instructions to copy to any assistant and paste back. No other editor.
+7. **Data for other agents:** `/p/<name>/data.json` gives the public data and which template's
+   shape it is in, to the same audience as the site.
 
-Today only a chapter's admins publish HTML. Here any member can, in public, on the organisation's
-address. So a personal site's code is sealed more tightly than a chapter's page:
-
-1. **The same sealed frame** as every page: the code cannot read the visitor's sign-in or call the site.
-2. **It cannot talk to any other website.** The frame carries a rule that blocks every outside
-   request except pictures: no scripts or styles from elsewhere, no sending data out, no frames.
-   The code can only draw what is in its data. This rules out tracking visitors and loading
-   someone else's code, and it is also what keeps the site a statement of the person's own.
-3. **No forms that send anywhere.** A personal page cannot ask a visitor for a password or anything else.
-4. **Links are ordinary links**, opened by the visitor's own click.
-5. **Only members have one.** A person removed from every chapter loses theirs from view.
-
-*Shown working when:* code that tries to fetch another website, load an outside script, or post a
-form is stopped by the browser, and the page still draws (J4).
-
-## Part 4 · Built and kept through the person's own agent
-
-1. **Reading:** `GET /agent/<key>/site` gives the agent both records, the address, who can see
-   it, the limits, and the rules of Part 3 in plain words, so it writes code that will run.
-2. **Writing:** one request replaces the code, the data, or both. On a connection that acts, it is
-   saved at once; on one that prepares, it waits for the person, who sees it drawn before saving.
-   The same two tools over the Model Context Protocol.
-3. **Changing one thing is cheap:** the agent may send a small change to the data
-   (`{"set": {"line": "…"}}` or `{"remove": ["links"]}`) without sending the whole document back.
-4. **Without an agent:** the site's settings page shows both records as text with a preview, and the
-   usual instructions to copy to any assistant and paste the answer back. No other editor.
-5. **Pictures** are addresses. The agent stores one with the upload it already has and uses the address it gets.
-
-*Shown working when:* an acting agent sets the data and the code in two requests and the public
-address shows the result; a preparing agent's change waits and is previewed (J5).
+*Shown working when:* an acting agent reads `/site`, chooses `notes`, sets the data, adds one
+note, and the public address shows it; a wrong shape is answered with a remark naming the key (J5).
 
 ## End-to-end test
 
 | | Function | Journey |
 |---|---|---|
-| J1 | Starting a site | A member opens "My personal site", picks the name `lin`. The starter page shows their name and introduction from the profile. Nobody else can open it yet. |
-| J2 | Who sees it; data for agents | Set to everyone: a visitor who is not signed in opens `/p/lin`, sees the owner line above the page, and `data.json` returns the data without `_` keys. Set to members only: the visitor is asked to sign in. Set to nobody: not found. |
-| J3 | Many pages from two records | The data gets `notes` with two entries and the code a few lines that draw `path`. `/p/lin/notes/a` and `/p/lin/notes/b` show different notes; an unknown path shows what the code chose to show. |
-| J4 | Sealed | Code that fetches another website, loads an outside script, and posts a form: each is stopped, the page draws, a picture from an https address shows. |
-| J5 | The agent builds it | An acting agent reads `/site`, sets data, replaces code, changes one key. A preparing agent's change waits in "Waiting for me" with a preview. A read-only agent is refused. |
-| J6 | Going back, and taking down | The person restores the previous code. A platform admin takes the site down; it is not found, the log says who, and the person has a notice. |
+| J1 | Starting a site | A member opens "My personal site", picks the name `lin` and the template `card`. The page shows their name and introduction from the profile. Nobody else can open it yet. |
+| J2 | Who sees it; many pages; data for agents | Set to everyone: a visitor who is not signed in opens `/p/lin` and sees the owner line. On `notes`, two notes have two addresses. `data.json` returns the data without `_` keys. Members only: the visitor is asked to sign in. Nobody: not found. |
+| J3 | Following and branching | The `card` template's file changes: two sites on it show the change. A third branched before: it keeps its own code and its facts say the template changed. It goes back to the template in one step. |
+| J4 | Sealed and blind | As Part 3's proof line, with code in a branch that tries each thing. |
+| J5 | The agent sets it up | As Part 4's proof line. A preparing agent's change waits in "Waiting for me" with a preview. A read-only agent is refused. |
+| J6 | Going back, adding a template, taking down | The person restores the previous data. A platform admin hands in a template file with a fault and is told what is wrong; a good one appears in the list. They take a site down: not found, logged, and the person has a notice. |
 | J7 | The real thing, by hand on a test chapter | From Claude or ChatGPT: "make me a home page with my projects and links, then add a note". Not automated. |
 
 Gaps, said plainly: what the code draws is inside a frame and made by script, so search engines
@@ -154,41 +174,42 @@ No journey covers a data document near the 1 MB limit on a slow phone.
 
 ## Tech stack
 
-Nothing new. The frame is the one pages use (`PageFrame`), given a stricter content rule for
-personal sites. Saving goes through one function the settings page and the agent share.
-Turned down: drawing the page on the server from a template language (Lianwang would then own a
-template language and every bug in it); one record per page (thousands of rows a person's agent
-must keep in step, for a site most people will keep to a few pages); an address of its own per
-person (set-up by hand for each); letting the code call outside services (it would no longer be
-the person's own statement, and the organisation's address could be used to track or to trick).
-Check command: `npm run check` and `npm run test:e2e`.
+Nothing new. The frame is the one pages use (`PageFrame`), with a stricter content rule.
+Ready-made templates are files in `templates/sites/`. Saving goes through one function the
+settings page and the agent share. Turned down: a copy of the template in every site (Teamup
+does this for projects, where a team's work depends on it; for a home page it would mean a
+thousand copies to look after and no way to improve them); drawing the page on the server from a
+template language (Lianwang would own that language and its bugs); one record per page; an
+address of its own per person; letting the code call outside services. Check command:
+`npm run check` and `npm run test:e2e`.
 
 ## What is stored
 
-Additive, one schema file. Two global tables, because a person is not a chapter's:
+Additive, one schema file. Three global tables, because a person is not a chapter's:
 
-- `person_sites`: the person, their chosen name, the code, the data, who can see it, when it
-  changed, and whether a platform admin took it down. One row per person: the two records are its two columns.
-- `person_site_versions`: earlier code or data, ten of each kept.
+- `site_templates`: key, name, purpose, data shape, sample, code, version, and whether it is ready-made.
+- `person_sites`: the person, their chosen name, the template it follows, the data, own code when
+  branched (with the template version it came from), who can see it, when it changed, and whether
+  a platform admin took it down. One row per person.
+- `person_site_versions`: earlier data or own code, ten of each kept.
 
 ## Build order
 
 Each slice works without the next.
 
-1. The table, the address, the starter, the three audiences, the owner line (J1, J2).
-2. The stricter seal (J4).
-3. The path handed to the code, and `data.json` (J2, J3).
-4. The agent: read, replace, change one thing; waiting and preview on a preparing connection (J5).
-5. Versions and going back; taking down, with the notice (J6).
+1. Templates in the database from files, with the check; the `card` template; a person's site on it at its address, with the three audiences and the owner line (J1, part of J2).
+2. The seal: handed only public data, no requests, no forms, `_` keys (J4).
+3. The path, the `notes` and `portfolio` templates, and `data.json` (J2).
+4. The agent: read, choose a template, set and change data, remarks; waiting and preview on a preparing connection (J5).
+5. Branching and own code; following a changed template (J3).
+6. Versions and going back; an installation's own templates; taking down, with the notice (J6).
 
 ## Open questions
 
-1. **Public by the person's choice** (recommended), or members only for a first release? Public is
-   what makes it a source of truth, and it is also the first content on the installation that an
-   ordinary member, not an admin, shows the world under the organisation's address.
-2. **No outside requests at all except pictures** (Part 3, rule 2): agreed? It stops a site embedding a
-   video player or a map; those would be links.
-3. **One data record of up to 1 MB**, or data split by path from the start? One is what you described
-   and is simple. If sites grow past it, the data can later be split by its top-level keys and
-   handed to the code a part at a time, without changing the code's contract (`site.data`, `site.path`).
-4. The address `/p/<name>`: is `p` the right word, or `/~<name>`, or `/u/<name>`?
+1. **Public by the person's choice** (recommended), or members only for a first release? It is the
+   first content on the installation that an ordinary member, not an admin, shows the world.
+2. **No requests at all except pictures** (Part 3, rule 3): agreed? A video or a map is then a link, not embedded.
+3. **A site follows its template's improvements** (recommended), or keeps a copy and is told of a
+   newer version, as a Teamup project does?
+4. **The three starting templates** (`card`, `notes`, `portfolio`): the right three?
+5. The address `/p/<name>`: is `p` the right word, or `/~<name>`, or `/u/<name>`?
