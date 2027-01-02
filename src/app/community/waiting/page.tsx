@@ -12,7 +12,7 @@ export async function generateMetadata() {
   return { title: (await getTr())("community.waiting_for_me_2") };
 }
 
-const KIND: Record<ItemKind, string> = { post: msg("community.post"), reply: msg("community.reply"), event: msg("common.events"), going: msg("community.attending"), page: msg("common.pages"), news: msg("common.news"), language: msg("common.interface_language") };
+const KIND: Record<ItemKind, string> = { post: msg("community.post"), reply: msg("community.reply"), event: msg("common.events"), going: msg("community.attending"), page: msg("common.pages"), news: msg("common.news"), language: msg("common.interface_language"), site: msg("site.my_personal_site") };
 
 /** Everything the member's AI agents prepared and the member has not yet sent or discarded. */
 export default async function Waiting({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {

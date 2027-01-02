@@ -25,6 +25,28 @@ export async function ensureDatabase(adminUrl: string) {
   }
 }
 
+/**
+ * The ready-made templates for personal sites are files in templates/sites: an HTML document and
+ * a description of the data it draws. Each release writes them to the database, which is where
+ * every template is read from, so improving a file improves every site that follows it.
+ */
+async function syncSiteTemplates(sql: postgres.Sql) {
+  const dir = join(here, "..", "templates", "sites");
+  if (!existsSync(dir)) return;
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".json")).sort()) {
+    const key = file.replace(/\.json$/, "");
+    const about = JSON.parse(readFileSync(join(dir, file), "utf8")) as { name: string; purpose: string; shape: object; sample: object };
+    const code = readFileSync(join(dir, `${key}.html`), "utf8");
+    await sql`
+      insert into site_templates (key, name, purpose, shape, sample, code, ready_made)
+      values (${key}, ${about.name}, ${about.purpose}, ${sql.json(about.shape as never)}, ${sql.json(about.sample as never)}, ${code}, true)
+      on conflict (key) do update set name = excluded.name, purpose = excluded.purpose, shape = excluded.shape, sample = excluded.sample,
+        code = excluded.code, ready_made = true, author_id = null, updated_at = now()
+      where site_templates.code <> excluded.code or site_templates.shape <> excluded.shape or site_templates.name <> excluded.name
+         or site_templates.purpose <> excluded.purpose or site_templates.sample <> excluded.sample or not site_templates.ready_made`;
+  }
+}
+
 export async function migrate(adminUrl: string, opts: { reset?: boolean } = {}) {
   await ensureDatabase(adminUrl);
   const sql = postgres(adminUrl, { max: 1, onnotice: () => {} });
@@ -47,6 +69,7 @@ export async function migrate(adminUrl: string, opts: { reset?: boolean } = {}) 
       });
       applied.push(file);
     }
+    await syncSiteTemplates(sql);
     return applied;
   } finally {
     await sql.end();

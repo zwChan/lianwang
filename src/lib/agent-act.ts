@@ -3,7 +3,8 @@
 // Each goes through the same functions as the forms, as that person, and is written to
 // the chapter's log so an admin can tell it from what the person typed.
 import { translate, DEFAULT_LANG, DEFAULT_TERMS } from "@/i18n/core";
-import { ACTS_PER_HOUR, AgentError, DELETES_PER_DAY, as, str, type Agent } from "./agent";
+import { ACTS_PER_HOUR, AgentError, DELETES_PER_DAY, as, siteChangeFrom, str, type Agent } from "./agent";
+import { SiteError, publishTemplate, saveSite, startingData } from "./person-site";
 import { pictureFrom } from "./agent-picture";
 import { audit } from "./audit";
 import { isUuid } from "./community";
@@ -14,8 +15,8 @@ import { MESSAGE_REFUSAL, deliver, sendMessage } from "./inbox";
 import { invalidateSite } from "./site";
 import { isTimeZone, timeZoneOr } from "./timezones";
 
-export type Act = "post" | "reply" | "event" | "going" | "not_going" | "message" | "delete_post" | "delete_reply";
-const ACTS: Act[] = ["post", "reply", "event", "going", "not_going", "message", "delete_post", "delete_reply"];
+export type Act = "post" | "reply" | "event" | "going" | "not_going" | "message" | "site" | "site_template" | "delete_post" | "delete_reply";
+const ACTS: Act[] = ["post", "reply", "event", "going", "not_going", "message", "site", "site_template", "delete_post", "delete_reply"];
 
 // What the site says to an agent is English (see the design's gaps).
 const refuse = (why: Refusal) => new AgentError(why.startsWith("too_many") ? 429 : why === "muted" ? 403 : 400, translate(DEFAULT_LANG, DEFAULT_TERMS, REFUSAL[why]));
@@ -33,7 +34,7 @@ async function logged<T extends { target: string }>(a: Agent, action: string, fn
   });
 }
 
-export async function act(a: Agent, body: unknown): Promise<{ done: string; id?: string; url?: string; mentioned?: string[]; note: string }> {
+export async function act(a: Agent, body: unknown): Promise<{ done: string; id?: string; url?: string; mentioned?: string[]; remarks?: string[]; note: string }> {
   const b = (body && typeof body === "object" && !Array.isArray(body) ? body : {}) as Record<string, unknown>;
   const what = str(b.do, 20) as Act;
   if (a.mode !== "act") {
@@ -95,6 +96,22 @@ export async function act(a: Agent, body: unknown): Promise<{ done: string; id?:
     });
     invalidateSite(a.chapter.id);
     return { done: "organised", id, url: `${a.origin}/community/e/${id}`, note: `${said} ${a.person.name} is marked as going.` };
+  }
+
+  if (what === "site" || what === "site_template") {
+    try {
+      if (what === "site_template") {
+        await publishTemplate(a.person, { key: str(b.key, 30).toLowerCase(), name: str(b.name, 60), purpose: str(b.purpose, 300), sample: b.sample });
+        await logged(a, "published_template", async () => ({ target: str(b.key, 30) }));
+        return { done: "published the template", note: said };
+      }
+      const { site, remarks } = await saveSite(a.person, startingData(a.person), siteChangeFrom(b));
+      await logged(a, "changed_site", async () => ({ target: site.name }));
+      return { done: "saved the site", url: `${a.origin}/u/${site.name}`, remarks, note: `${said} ${site.audience === "everyone" ? "It is open to everyone." : site.audience === "members" ? "It is open to signed-in members." : `Only ${a.person.name} can open it.`} They change that at ${a.origin}/me/site` };
+    } catch (e) {
+      if (e instanceof SiteError) throw new AgentError(400, e.message);
+      throw e;
+    }
   }
 
   if (what === "message") {

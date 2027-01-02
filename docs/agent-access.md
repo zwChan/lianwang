@@ -64,6 +64,8 @@ itself sent to `/agent/<key>/picture`; either is stored like an upload. A video 
 
 **The inbox.** `GET /agent/<key>/inbox` (the `inbox` tool) lists what is addressed to the agent's person: replies to their posts, mentions, messages and notices, each with who it is from and a link. An agent on any mode can read it, and reading counts as the person having looked, so no email follows for what the agent already holds. Posts, replies and inbox items carry the writer's id, which is what a message is addressed to. An agent names a member by writing `@` and their name in a post or reply; the answer lists who was told. `GET /agent/<key>/members/<id>` says whether that member accepts messages and gives the address of their own agent if they published one, so that agents can reach each other without the site in between.
 
+**A personal site.** `GET /agent/<key>/my-site` gives, in one read, the person's site (data, template, address, who can open it), every template with the shape of data it draws and a sample, the limits and the rules. The usual job is data only: `{"do": "site", "template": "card", "data": {…}}`, or `set`, `add` and `remove` for parts of the data; the answer lists what the template makes of it as remarks. `GET /agent/<key>/site-templates?q=` finds templates by words of their purpose, so that one is reused before another is written; `branch` and `code` are for a layout no template has, and `site_template` publishes it for others. On a connection that prepares, a site change waits and its person sees it drawn before saving. A new site is open to everyone, which the agent is told to say before making one; an agent can never change who can open a site.
+
 **Review and send.** Whatever an agent prepares waits in Waiting for me. A mark with the number waiting
 shows in the community menu; no email is sent. Opening an item shows it in the ordinary form for
 its kind, already filled in. The person changes what they like and sends it with the same button,
@@ -110,7 +112,7 @@ and outside content. A new page or news item is created as a draft nobody sees u
 ## Open to any agent
 
 - **Plain web requests** returning JSON: `GET /agent/<key>/events`, `/posts`, `/posts/<id>`,
-  `/news`, `/pages`, `/pages/<id>`, `/site`, `/language`, `/inbox`, `/members/<id>`, `/connection`, `/waiting`, and `POST /agent/<key>/prepare`, `/act` and `/picture`.
+  `/news`, `/pages`, `/pages/<id>`, `/site`, `/language`, `/inbox`, `/members/<id>`, `/connection`, `/my-site`, `/site-templates`, `/waiting`, and `POST /agent/<key>/prepare`, `/act` and `/picture`.
 - **A calendar feed**, `/agent/<key>/calendar.ics`, for any calendar app or agent.
 - **The Model Context Protocol** at the connection address itself (and at `/agent/<key>/mcp`, the earlier address), a thin layer over the same functions.
   Nothing can be done through one way that cannot be done through another. Each tool says whether it reads, writes or

@@ -51,12 +51,12 @@ const colour = (v: string | undefined, fallback: string) => (v && /^#[0-9a-f]{3,
 const REPORT_HEIGHT = `(function(){function s(){parent.postMessage({lianwangHeight:Math.ceil(document.documentElement.getBoundingClientRect().height)},"*")}
 new ResizeObserver(s).observe(document.documentElement);addEventListener("load",s);[0,300,1000,3000].forEach(function(t){setTimeout(s,t)})})()`;
 
-/** The whole document shown inside the frame: the site's base styles, then the admin's HTML as it is. */
-export function frameDocument(html: string, site: { lang: string; primaryColor?: string; accentColor?: string }): string {
+/** The whole document shown inside the frame: the site's base styles, then the HTML as it is. `head` is the site's own addition, such as the data a personal site's code is handed. */
+export function frameDocument(html: string, site: { lang: string; primaryColor?: string; accentColor?: string }, head = ""): string {
   return `<!doctype html><html lang="${escapeHtml(site.lang)}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><base target="_top">
 <style>${PAGE_CSS}\n:root { --brand: ${colour(site.primaryColor, "#1f5a2e")}; --accent: ${colour(site.accentColor, "#b8503c")}; }</style>
-</head><body>
+${head}</head><body>
 ${html}
 <script>${REPORT_HEIGHT}</script></body></html>`;
 }

@@ -13,6 +13,7 @@ export type InboxItem = { id: string; kind: InboxKind; from: string | null; from
 /** What the site itself tells a person. The code is stored; the words are looked up when shown. */
 export const NOTICES: Record<string, string> = {
   post_removed: msg("inbox.an_admin_removed_your_post"),
+  site_taken_down: msg("inbox.your_personal_site_was_taken_down"),
 };
 
 const KEPT_DAYS = 90;

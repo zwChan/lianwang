@@ -1,0 +1,6 @@
+{
+  "name": "Portfolio",
+  "purpose": "Projects or work, each with a picture, a few words and a link.",
+  "shape": { "name": "text", "line": "text", "picture": "picture address", "about": "long text", "links": [{ "label": "text", "url": "link" }], "projects": [{ "title": "text", "picture": "picture address", "text": "long text", "link": "link" }] },
+  "sample": { "name": "Lin Example", "line": "Things I made", "picture": "", "about": "", "links": [], "projects": [{ "title": "Trail map", "picture": "", "text": "A map of every trail we walked in 2026.", "link": "https://example.org/map" }] }
+}

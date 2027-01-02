@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { act } from "@/lib/agent-act";
 import { pictureFrom, storePicture } from "@/lib/agent-picture";
-import { agentFromKey, AgentError, calendar, prepare, readAgentInbox, readConnection, readMember, readEvents, readLanguage, readNews, readPage, readPages, readPost, readPosts, readSite, readWaiting } from "@/lib/agent";
+import { agentFromKey, AgentError, calendar, prepare, readAgentInbox, readConnection, readMember, readMySite, readSiteTemplates, readEvents, readLanguage, readNews, readPage, readPages, readPost, readPosts, readSite, readWaiting } from "@/lib/agent";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +40,8 @@ export async function GET(req: Request, { params }: Ctx) {
     if (what === "inbox" && !id) return json(req, await readAgentInbox(agent, since));
     if (what === "members" && id) return json(req, await readMember(agent, id));
     if (what === "connection" && !id) return json(req, readConnection(agent));
+    if (what === "my-site" && !id) return json(req, await readMySite(agent));
+    if (what === "site-templates" && !id) return json(req, await readSiteTemplates(new URL(req.url).searchParams.get("q")));
     if (what === "waiting" && !id) return json(req, await readWaiting(agent));
     throw new AgentError(404, `Nothing here. Read ${agent.base} for what you can ask.`);
   } catch (e) {
