@@ -204,7 +204,7 @@ Additive, one schema file. Three global tables, because a person is not a chapte
 Each slice works without the next.
 
 1. Templates in the database from files, with the check; the `card` template; a person's site on it at its address, with the three audiences and the owner line (J1, part of J2).
-2. The seal: handed only public data, no requests, no forms, `_` keys (J4).
+2. The seal: handed only public data, blind to what is not public, `_` keys (J4).
 3. The path, the `notes` and `portfolio` templates, and `data.json` (J2).
 4. The agent: read, choose a template, set and change data, remarks; waiting and preview on a preparing connection (J5).
 5. Branching and own code; following a changed template (J3).

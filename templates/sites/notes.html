@@ -1,0 +1,37 @@
+<style>
+main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+.who { display: flex; gap: 1.25rem; align-items: center; margin-bottom: 1.5rem; }
+.who img { width: 6rem; height: 6rem; border-radius: 50%; object-fit: cover; }
+.who h1 { margin: 0; }
+.who .lead { margin: 0.25rem 0 0; color: var(--muted); }
+.links { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.prose p { white-space: pre-line; }
+.notes { list-style: none; padding: 0; }
+.notes li { padding: 0.75rem 0; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 1rem; }
+.notes time, article time { color: var(--muted); font-size: 0.9rem; white-space: nowrap; }
+.back { display: inline-block; margin-bottom: 1rem; }
+</style>
+<main id="app"></main>
+<script>
+var S = window.site, D = S.data || {}, app = document.getElementById("app");
+function el(tag, text, attrs) { var n = document.createElement(tag); if (text != null) n.textContent = String(text); for (var k in attrs || {}) n.setAttribute(k, attrs[k]); return n; }
+function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]); return parent; }
+function web(u) { return /^https?:\/\//i.test(String(u || "")) ? String(u) : null; }
+function prose(text) { var box = el("div", null, { class: "prose" }); String(text || "").split(/\n\s*\n/).forEach(function (p) { if (p.trim()) box.appendChild(el("p", p.trim())); }); return box; }
+function list(v) { return Array.isArray(v) ? v : []; }
+function head() { var h = el("header", null, { class: "who" }); var pic = web(D.picture); if (pic) h.appendChild(el("img", null, { src: pic, alt: "" })); add(h, add(el("div"), el("h1", D.name || S.owner), D.line ? el("p", D.line, { class: "lead" }) : null)); return h; }
+function links() { var ul = el("p", null, { class: "links" }); list(D.links).forEach(function (l) { var u = web(l && l.url); if (u) ul.appendChild(el("a", l.label || u, { href: u, class: "button", rel: "noopener" })); }); return ul.childNodes.length ? ul : null; }
+var notes = list(D.notes), at = /^notes\/(.+)$/.exec(S.path || "");
+var note = at && notes.filter(function (n) { return n && String(n.slug) === decodeURIComponent(at[1]); })[0];
+if (S.path && !note) {
+  add(app, el("a", "← " + (D.name || S.owner), { href: S.address, class: "back" }), el("p", "404", { class: "muted" }));
+} else if (note) {
+  document.title = note.title || document.title;
+  add(app, el("a", "← " + (D.name || S.owner), { href: S.address, class: "back" }),
+    add(el("article"), el("h1", note.title), note.date ? el("time", note.date) : null, prose(note.text)));
+} else {
+  var ul = el("ul", null, { class: "notes" });
+  notes.forEach(function (n) { if (n && n.slug) add(ul, add(el("li"), el("a", n.title || n.slug, { href: S.address + "/notes/" + encodeURIComponent(n.slug) }), n.date ? el("time", n.date) : null)); });
+  add(app, head(), prose(D.about), links(), notes.length ? ul : null);
+}
+</script>

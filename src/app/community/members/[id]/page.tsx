@@ -16,13 +16,15 @@ export default async function Member({ params, searchParams }: { params: Promise
   const { error, notice } = flash(await searchParams);
   // A message goes to a member of this chapter. Everyone can see whether they accept one; an admin can always write.
   const [here] = id === member.person.id ? [] : await withContext({ chapterId: member.chapter.id, personId: member.person.id }, (tx) =>
-    tx<{ allow_messages: boolean; agent_url: string | null }[]>`
-      select p.allow_messages, p.agent_url from memberships m join persons p on p.id = m.person_id
+    tx<{ allow_messages: boolean; agent_url: string | null; site: string | null }[]>`
+      select p.allow_messages, p.agent_url,
+             (select s.name from person_sites s where s.person_id = p.id and s.audience <> 'nobody' and s.taken_down_at is null) as site from memberships m join persons p on p.id = m.person_id
       where m.chapter_id = ${member.chapter.id} and m.person_id = ${id} and m.status = 'active'`);
   return (
     <div className="grid gap-4 max-w-2xl">
       <Notice error={error} notice={notice} />
       {profile}
+      {here?.site && <p className="card text-sm" data-testid="personal-site"><a href={`/u/${here.site}`}>{tr("site.their_personal_site")}</a></p>}
       {here?.agent_url && (
         <p className="card text-sm grid gap-1" data-testid="agent-address">
           <span>{tr("inbox.their_agents_address")}</span>

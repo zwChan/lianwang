@@ -1,4 +1,8 @@
-import { tr, rich } from "@/i18n";
+import { tr, rich, lang } from "@/i18n";
+import { frameDocument } from "@/lib/page-html";
+import { codeFor, siteAfter, siteHead, siteOf, startingData, type SiteChange } from "@/lib/person-site";
+import { PageFrame } from "@/components/PageFrame";
+import { applyPreparedSiteAction } from "@/app/me/site/actions";
 import { notFound } from "next/navigation";
 import { withContext } from "@/lib/db";
 import { listSpaces } from "@/lib/community";
@@ -7,6 +11,24 @@ import { Notice, flash } from "@/components/Notice";
 import { EventForm } from "@/components/community/EventForm";
 import { communityMember } from "../../member";
 import { createEventAction, createReplyAction, createTopicAction, toggleAttendAction } from "../../actions";
+
+/** What the person's site would be with the agent's change, drawn as it would be shown, with one button to save it. */
+async function PreparedSite({ id, person, change }: { id: string; person: { id: string; name: string; intro_md: string }; change: string }) {
+  let doc: string | null = null;
+  try {
+    const next = await siteAfter(await siteOf(person.id), person, startingData(person), JSON.parse(change) as SiteChange);
+    doc = frameDocument(await codeFor(next), { lang: lang() }, siteHead(next, "", `/u/${next.name}`));
+  } catch {
+    doc = null; // the site changed since this was prepared, and the change no longer fits
+  }
+  return (
+    <form action={applyPreparedSiteAction} className="card grid gap-3" data-testid="prepared-site">
+      <input type="hidden" name="id" value={id} />
+      {doc ? <PageFrame doc={doc} title={person.name} /> : <p className="muted">{tr("site.this_change_no_longer_fits")}</p>}
+      {doc && <div><button className="btn" type="submit">{tr("site.save_to_my_site")}</button></div>}
+    </form>
+  );
+}
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> };
 
@@ -65,6 +87,7 @@ export default async function WaitingItem({ params, searchParams }: Props) {
         <EventForm action={createEventAction} canPublic={member.isAdmin} cancelHref={here} zone={timeZoneOr(member.chapter.settings.timezone)} draft={p} agentItem={id} />
       )}
 
+      {item.kind === "site" && <PreparedSite id={id} person={member.person} change={p.change} />}
       {item.kind === "going" && (
         <form action={toggleAttendAction} className="card grid gap-3" data-testid="prepared-going">
           <input type="hidden" name="agent_item" value={id} />

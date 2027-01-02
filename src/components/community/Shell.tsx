@@ -38,6 +38,7 @@ export async function CommunityShell({ chapterId, personId, children }: { chapte
     ...(waiting > 0 ? [{ href: "/community/waiting", label: tr("community.waiting_for_me_3", [waiting]), icon: <Icon name="pin" />, group: "me" }] : []),
     { href: "/community/inbox", label: unseen > 0 ? tr("inbox.inbox_with_count", [unseen]) : tr("inbox.inbox"), icon: <Icon name="pin" />, group: "me" },
     { href: "/me", label: tr("common.my_profile"), icon: <Icon name="me" />, group: "me" },
+    { href: "/me/site", label: tr("site.my_personal_site"), icon: <Icon name="globe" />, group: "me" },
     { href: "/me/invite", label: tr("common.invite_members"), icon: <Icon name="invite" />, group: "me" },
     { href: "/me/agents", label: tr("common.connect_an_ai_assistant"), icon: <Icon name="globe" />, group: "me" },
     // Set apart at the bottom: the way out to the wider network, not one more local space.

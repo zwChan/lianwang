@@ -1,0 +1,6 @@
+{
+  "name": "Notes",
+  "purpose": "A home page and things I wrote, each note with its own address.",
+  "shape": { "name": "text", "line": "text", "picture": "picture address", "about": "long text", "links": [{ "label": "text", "url": "link" }], "notes": [{ "slug": "short name for the address", "title": "text", "date": "YYYY-MM-DD", "text": "long text" }] },
+  "sample": { "name": "Lin Example", "line": "Notes on trails and cameras", "picture": "", "about": "What I learn on the way.", "links": [], "notes": [{ "slug": "first-hike", "title": "The first hike of the year", "date": "2027-01-02", "text": "We started before sunrise.\n\nEleven of us reached the top." }] }
+}

@@ -30,6 +30,7 @@ db/seed.ts       a made-up university: network home and two chapters
 src/lib/         db, tenant (host -> chapter), auth, access, pages (page-html, page-prompt), site queries, invitations,
                  community (spaces, posts, events for members)
 src/app/         pages: public site, signin, join, community, me, directory, admin, platform
+templates/sites/ the ready-made templates for personal sites: an HTML document and a description of its data each
 demo/build.ts    the demo: three chapters, made-up members and content for every feature
 tests/           unit, isolation (real Postgres), e2e (Playwright)
 infra/           scripts engineers run against Google Cloud; deploy/ holds the release and backup
@@ -43,7 +44,8 @@ docs/            design.md (how it works, what was decided and what is missing; 
 
 1. **Every query on a chapter table goes through `withContext()`** (`src/lib/db.ts`).
    Never query a chapter table with `db()` directly. Global tables (`chapters`,
-   `chapter_hosts`, `persons`, `sessions`, `verifications`, `platform_admins`, `languages`) may use `db()`.
+   `chapter_hosts`, `persons`, `sessions`, `verifications`, `platform_admins`, `languages`, `site_templates`, `person_sites`,
+   `person_site_versions`) may use `db()`.
 2. **A new table with a `chapter_id` column** must, in the same schema file, enable row level
    security and create the `chapter_isolation` policy (copy it from `db/schema/0002_isolation.sql`). Add a fixture
    for the table in `tests/isolation/isolation.test.ts`. The suite fails until both are done.
@@ -138,6 +140,11 @@ docs/            design.md (how it works, what was decided and what is missing; 
   transaction, and `deliver()` is called after it ends. Never send an email of its own for a reply, a mention or a message,
   and never add a way to read someone else's inbox: the database refuses it (`own_inbox`), and counting what a person sent
   goes through a doorway. A mention is a link in the text (`src/lib/mentions.ts`); nothing else is stored for it.
+- A personal site (`src/lib/person-site.ts`, `/u/<name>`) is a template's code and one record of the person's data, and is
+  never built or interpreted: the code runs in `PageFrame` and is handed only `siteHead()`'s public facts. Never hand it
+  anything about the visitor or anything not public, never give it a frame with `allow-same-origin`, never let an agent
+  change who can open a site, and never put a person's data into a template. Ready-made templates are files in
+  `templates/sites/` and must keep drawing the shape they describe; they put data into the page as text, never as HTML.
 - A chapter has two roles, member and admin. Nobody owns a chapter: admins are equals, any admin
   can make or unmake another, and nobody changes their own role (so a chapter always keeps one).
 - Members can do everything in their own community, including organising events. Keep admin-only

@@ -1,0 +1,6 @@
+{
+  "name": "Card",
+  "purpose": "One page: who I am and where to find me.",
+  "shape": { "name": "text", "line": "text", "picture": "picture address", "about": "long text", "links": [{ "label": "text", "url": "link" }] },
+  "sample": { "name": "Lin Example", "line": "Hiker and photographer", "picture": "", "about": "I organise the Saturday hikes.\n\nAsk me about trails near the bay.", "links": [{ "label": "Photos", "url": "https://example.org/photos" }] }
+}
